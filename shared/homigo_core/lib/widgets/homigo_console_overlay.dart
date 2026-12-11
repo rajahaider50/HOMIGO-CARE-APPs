@@ -359,7 +359,7 @@ class _ConsoleDrawerState extends State<_ConsoleDrawer> {
                         const Icon(
                           LucideIcons.terminal,
                           size: 16,
-                          color: HomigoColors.secondary,
+                          color: HomigoColors.aqua,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -460,12 +460,12 @@ class _ConsoleDrawerState extends State<_ConsoleDrawer> {
                                   ? LucideIcons.check
                                   : LucideIcons.copy,
                               size: 14,
-                              color: HomigoColors.secondary,
+                              color: HomigoColors.aqua,
                             ),
                             label: Text(
                               _copiedTag == 'all' ? 'Copied' : 'Copy Logs',
                               style: const TextStyle(
-                                color: HomigoColors.secondary,
+                                color: HomigoColors.aqua,
                                 fontSize: 12,
                               ),
                             ),
