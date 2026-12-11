@@ -39,6 +39,25 @@ jobs:
           if [ -n "$PRO_GS_B64" ]; then
             echo "$PRO_GS_B64" | base64 -d > android-professional/google-services.json
           fi
+          test -s android-patient/google-services.json
+          test -s android-professional/google-services.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          expected = {
+              "android-patient/google-services.json": "pk.homigocare.patient",
+              "android-professional/google-services.json": "pk.homigocare.professional",
+          }
+          for filename, package_name in expected.items():
+              data = json.loads(Path(filename).read_text())
+              packages = [
+                  c.get("client_info", {}).get("android_client_info", {}).get("package_name")
+                  for c in data.get("client", [])
+              ]
+              if package_name not in packages:
+                  raise SystemExit(f"{filename} does not contain Firebase client {package_name}")
+          print("Firebase Android configuration validated for both native apps")
+          PY
 
       - name: Run android-core unit tests
         env:
