@@ -10,6 +10,8 @@ export function LoginPage() {
   const { user, authError, isConfigured, signInAdmin, clearAuthError } = useAuth();
   const { lang, setLang, t } = useI18n();
   const navigate = useNavigate();
+  const requestedNext = new URLSearchParams(window.location.search).get('next');
+  const nextPath = requestedNext?.startsWith('/admin/') ? requestedNext : '/admin';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,9 +25,9 @@ export function LoginPage() {
 
   useEffect(() => {
     if (user) {
-      navigate('/admin', { replace: true });
+      navigate(nextPath, { replace: true });
     }
-  }, [user, navigate]);
+  }, [user, navigate, nextPath]);
 
   useEffect(() => {
     if (authError === 'NOT_AUTHORISED') {
@@ -71,7 +73,7 @@ export function LoginPage() {
     try {
       const ok = await signInAdmin(email, password);
       if (ok) {
-        navigate('/admin', { replace: true });
+        navigate(nextPath, { replace: true });
       }
     } catch (err) {
       adminConsole.error('LOGIN', 'Admin sign-in failed', err);
