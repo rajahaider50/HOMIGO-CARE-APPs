@@ -23,7 +23,9 @@ The source currently points to database 1 in several defaults and documentation 
 
 Realtime Database validation reports: `No default Realtime Database instance found for project gen-lang-client-0790075532`.
 
-A Firebase deploy attempt for `firestore,database` failed on the Spark project. Do not enable billing to fix it. Explain the exact free-plan-compatible manual console steps needed to create/configure a Realtime Database and publish rules, or confirm that the product is unavailable for this project without billing.
+A combined Firebase deploy initially failed because the project contains multiple named Firestore databases. Separate deployments now succeed: RTDB rules publish successfully, and Firestore rules/indexes publish successfully when targeting `firestore:ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` explicitly. Do not enable billing to fix anything.
+
+Latest live verification: RTDB root read succeeds at `https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app`; the root is currently empty. Both `admin@gmail.com` and `admin@homigocare.pk` exist and are enabled; `admin@homigocare.pk` has the `role: admin` claim. Patient, Professional, and Web Admin Firebase apps are ACTIVE.
 
 ## Required response
 

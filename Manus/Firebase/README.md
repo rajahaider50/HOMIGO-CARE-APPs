@@ -2,7 +2,7 @@
 
 - **Firebase Project ID:** `gen-lang-client-0790075532`
 - **Owner Google Account (Chrome Browser):** `aunabbas42201@gmail.com`
-- **Selected Firestore Database:** `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (`freeTier: true` reported by Firebase)
+- **Selected Firestore Database:** `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (`freeTier: true`; rules/indexes deployed successfully with an explicit database target)
 - **Firestore Region:** `asia-south1`
 - **Android App Packages:** `pk.homigocare.patient`, `pk.homigocare.professional`
 - **Plan Constraint:** Firebase **Spark Free Plan only**. Billing/Blaze must remain disabled; no Cloud Functions and no Firebase Storage. Cloudinary handles uploads.
@@ -33,7 +33,7 @@
 1. Open **Build -> Firestore Database** in Chrome.
 2. In the database selector dropdown at the top, select:
    `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (the Firebase-reported free-tier database). Do **not** delete any other database or enable billing.
-   - The repository now targets this ID by default, but live rules/index acceptance still requires verification in Firebase Console.
+   - The repository targets this ID by default, and the validated rules/indexes have now been deployed successfully with an explicit named-database target.
 3. Open the **Rules** tab:
    - Copy the full contents of `/firebase/firestore.rules` (which is kept identical to `/firestore.rules`).
    - Paste into the Firebase Console Rules editor and click **Publish**.
@@ -47,12 +47,11 @@
 Patient/Professional presence indicators and the Admin Live Activity Ticker use Realtime Database (RTDB). Mobile apps safely degrade when RTDB URL is absent, so enabling RTDB unlocks live presence:
 
 1. Open **Build -> Realtime Database**.
-2. If not yet created, click **Create Database**, choose **Singapore (`asia-southeast1`)** (or `us-central1` on Spark), and **Start in locked mode**.
-3. Copy the resulting RTDB URL (for example `https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app`).
-4. Open **Realtime Database -> Rules**, paste `/firebase/database.rules.json`, and click **Publish**.
-5. Save that URL in **two places**:
+2. RTDB is now created in Singapore (`asia-southeast1`) at `https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app`.
+3. The repository rules were published successfully with the Firebase connector.
+4. Save that URL in **two places**:
    - **Vercel** (`homigocare-complete-admin`): `FIREBASE_DATABASE_URL`
-   - **GitHub Repository Variables** (`rajahaider50/complete-Apps`): `HOMIGO_FIREBASE_DATABASE_URL`
+   - **GitHub Repository Variables** (`rajahaider50/complete-Apps`): `HOMIGO_FIREBASE_DATABASE_URL` (manual confirmation may still be required if GitHub API returns 403)
 
 ---
 

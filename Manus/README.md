@@ -43,8 +43,8 @@ Follow [`./Vercel/README.md`](./Vercel/README.md):
 Follow [`./Firebase/README.md`](./Firebase/README.md):
 - Enable **Email/Password** and **Google** sign-in providers in Authentication -> Sign-in method.
 - Confirm `admin@gmail.com` is enabled in Authentication -> Users.
-- Deploy `firebase/firestore.rules` and `firebase/firestore.indexes.json` to selected database `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (use Firebase Console UI in Chrome if Firebase CLI returns `403`); live acceptance is still pending verification.
-- Enable **Realtime Database** (Spark Free Plan) and publish `firebase/database.rules.json`; copy the generated `https://...firebaseio.com` URL into Vercel `FIREBASE_DATABASE_URL` and GitHub Variable `HOMIGO_FIREBASE_DATABASE_URL`.
+- Deploy `firebase/firestore.rules` and `firebase/firestore.indexes.json` to selected database `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e`; explicit named-database deployment is verified successful.
+- **Realtime Database:** Created and rules published at `https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app`; Vercel variables are configured. Confirm the GitHub variable manually if the GitHub API still returns 403.
 - Add debug & release **SHA-1 / SHA-256** fingerprints for `pk.homigocare.patient` and `pk.homigocare.professional`, then re-download both `google-services.json` files.
 
 **Free-plan guardrail:** Keep Firebase billing disabled. Do not add Firebase Storage or Cloud Functions; Cloudinary is the upload provider.

@@ -35,7 +35,7 @@ Set these in **Vercel -> Project Settings -> Environment Variables** (Production
 | `FIREBASE_CLIENT_EMAIL` | Server (Sensitive) | Service account `client_email` |
 | `FIREBASE_PRIVATE_KEY` | Server (Sensitive) | Service account PEM private key (keep `\n` newlines) |
 | `FIREBASE_DATABASE_ID` | Server | `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (Firebase-reported `freeTier: true`) |
-| `FIREBASE_DATABASE_URL` | Server | RTDB URL created in [`../Firebase/README.md`](../Firebase/README.md) |
+| `FIREBASE_DATABASE_URL` | Server | `https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app` |
 | `ADMIN_EMAIL` | Server | `admin@gmail.com` |
 | `ADMIN_EMAILS` | Server | `admin@gmail.com,admin@homigocare.pk` |
 | `ADMIN_PASSWORD` | Server (Sensitive) | Enter the private admin password set in Firebase Auth (never commit in git) |
@@ -53,7 +53,7 @@ Set these in **Vercel -> Project Settings -> Environment Variables** (Production
 | `VITE_FIREBASE_API_KEY` | Public (Client) | From Firebase Web App config |
 | `VITE_FIREBASE_AUTH_DOMAIN` | Public (Client) | `gen-lang-client-0790075532.firebaseapp.com` |
 | `VITE_FIREBASE_PROJECT_ID` | Public (Client) | `gen-lang-client-0790075532` |
-| `VITE_FIREBASE_DATABASE_URL` | Public (Client) | Same RTDB URL as `FIREBASE_DATABASE_URL` |
+| `VITE_FIREBASE_DATABASE_URL` | Public (Client) | Same verified RTDB URL as `FIREBASE_DATABASE_URL` |
 | `VITE_FIREBASE_APP_ID` | Public (Client) | From Firebase Web App config |
 | `VITE_FIREBASE_DATABASE_ID` | Public (Client) | `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (Firebase-reported `freeTier: true`) |
 
