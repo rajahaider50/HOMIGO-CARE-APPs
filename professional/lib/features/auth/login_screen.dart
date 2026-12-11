@@ -607,7 +607,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           label: HomigoStrings.tr(lang, 'phone_label'),
           controller: _phoneController,
           hint: HomigoStrings.tr(lang, 'phone_hint'),
-          errorText: _errorMessage,
+          // The validation message is rendered in the shared error card below;
+          // keeping it out of the field prevents duplicate text and preserves
+          // the copy/console actions for auth errors.
+          errorText: _errorMessage == HomigoStrings.tr(lang, 'phone_invalid')
+              ? null
+              : _errorMessage,
           onChanged: (_) {
             if (_errorMessage != null) {
               setState(() => _clearMessages());
