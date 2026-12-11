@@ -14,10 +14,10 @@ The app contains **no backend secrets** (all sensitive keys live in Vercel API e
 
 ```bash
 flutter pub get
-flutter run --dart-define=HOMIGO_API_BASE_URL=https://your-vercel-app.vercel.app
+flutter run --dart-define=HOMIGO_API_BASE_URL=https://homigocare-complete-admin.vercel.app/api
 ```
 
-> **Note:** If `HOMIGO_API_BASE_URL` is omitted, `AppConfig.apiBaseUrl` defaults to `https://homigo-care-admin.vercel.app` (replace with your deployed Vercel domain).
+> **Note:** `AppConfig` defaults to `https://homigocare-complete-admin.vercel.app/api`, `firestoreDatabaseId = ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e`, and `firebaseDatabaseUrl = https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app`.
 
 ## 3. Running Tests & Static Checks
 Run from the workspace root or `patient/` directory:
@@ -35,12 +35,12 @@ cd android && ./gradlew testDebugUnitTest
 
 ## 4. Building Release APK
 ### Option A — GitHub Actions (Recommended)
-Push to `main` or run the workflow **Build Homigo APKs** (`.github/workflows/build-apk.yml`) with `HOMIGO_API_BASE_URL`, `FIREBASE_ANDROID_PATIENT_JSON` (base64 of `google-services.json`), and optional Android keystore secrets. It outputs both `patient/HomigoCare-Patient.apk` and `APK/patient/HomigoCare-Patient.apk`.
+Push to `main` on `rajahaider50/HOMIGO-CARE-APPs` or run the workflow **Build Homigo Care APKs** (`.github/workflows/build-apk.yml`) with `PATIENT_GOOGLE_SERVICES_JSON_B64`, `HOMIGO_API_BASE_URL`, `HOMIGO_FIRESTORE_DATABASE_ID`, and `HOMIGO_FIREBASE_DATABASE_URL`. It outputs both `patient/HomigoCare-Patient.apk` and `APK/patient/HomigoCare-Patient.apk` (CI run **PENDING**).
 
 ### Option B — Local Flutter CLI
 ```bash
 cd patient
-flutter build apk --release --dart-define=HOMIGO_API_BASE_URL=https://your-vercel-app.vercel.app
+flutter build apk --release --dart-define=HOMIGO_API_BASE_URL=https://homigocare-complete-admin.vercel.app/api --dart-define=HOMIGO_FIRESTORE_DATABASE_ID=ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e --dart-define=HOMIGO_FIREBASE_DATABASE_URL=https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app
 mkdir -p ../APK/patient
 cp build/app/outputs/flutter-apk/app-release.apk HomigoCare-Patient.apk
 cp build/app/outputs/flutter-apk/app-release.apk ../APK/patient/HomigoCare-Patient.apk

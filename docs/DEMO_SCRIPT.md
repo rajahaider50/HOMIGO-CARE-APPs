@@ -8,11 +8,11 @@
 
 | Component | Location / Target | Status |
 |---|---|---|
-| **Admin Panel URL** | `https://<your-vercel-project>.vercel.app/admin` | Ready for Vercel deploy (`admin/`) |
-| **Vercel Serverless API** | `https://<your-vercel-project>.vercel.app/api` | Configured (`admin/api/[...path].ts`) |
-| **Firebase Project** | `gen-lang-client-0790075532` (selected Firestore DB: `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e`, `freeTier: true`) | Target configured; live rules deployment still pending verification |
-| **Patient APK (`pk.homigocare.patient`)** | `APK/patient/HomigoCare-Patient.apk` (+ `patient/HomigoCare-Patient.apk`) | Build via `.github/workflows/build-apk.yml` or local Flutter CLI |
-| **Professional APK (`pk.homigocare.professional`)** | `APK/professional/HomigoCare-Professional.apk` (+ `professional/HomigoCare-Professional.apk`) | Build via `.github/workflows/build-apk.yml` or local Flutter CLI |
+| **Admin Panel URL** | `https://homigocare-complete-admin.vercel.app/admin` (Wizard: `/install.html`) | Deployed (`dpl_A4fGHTJaDeW5eDUSUFPEBDp2xCzc` READY) |
+| **Vercel Serverless API** | `https://homigocare-complete-admin.vercel.app/api` | Configured (`admin/api/[...path].ts`; authenticated `/api/health` **PENDING**) |
+| **Firebase Project** | `gen-lang-client-0790075532` (Firestore DB: `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e`, `freeTier: true`; RTDB: `https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app`) | Spark free plan; rules & indexes deployed |
+| **Patient APK (`pk.homigocare.patient`)** | `APK/patient/HomigoCare-Patient.apk` (+ `patient/HomigoCare-Patient.apk`) | Build via `.github/workflows/build-apk.yml` (**PENDING**) or local Flutter CLI |
+| **Professional APK (`pk.homigocare.professional`)** | `APK/professional/HomigoCare-Professional.apk` (+ `professional/HomigoCare-Professional.apk`) | Build via `.github/workflows/build-apk.yml` (**PENDING**) or local Flutter CLI |
 
 ---
 
@@ -20,7 +20,7 @@
 
 | Role | Phone / Email | OTP / Password | Seeded Profile |
 |---|---|---|---|
-| **Admin** | `admin@homigocare.pk` | `Admin@123` (change via `ADMIN_PASSWORD`) | Full Admin + `Initialize System` / `Reset Demo Data` |
+| **Admin** | `admin@homigocare.pk` (or `admin@gmail.com`) | Configured in Firebase Auth / Vercel `ADMIN_PASSWORD` (never stored in Git) | Full Admin + `Initialize System` / `Reset Demo Data` |
 | **Patient Demo** | `0300-1234567` | `123456` | `Ali Raza` (Lahore, `Mother (Nasreen Begum)` family member seeded) |
 | **Approved Pro** | `0301-7654321` | `123456` | `Dr. Ayesha Khan` (General Physician, Lahore, `APPROVED`, online-ready) |
 | **Pending Pro** | `0302-1112223` | `123456` | `Dr. Sara Malik` (Gynecologist, Lahore, `PENDING` in Queue `A3`) |

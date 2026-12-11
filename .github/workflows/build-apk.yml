@@ -1,178 +1,75 @@
-name: Build Homigo Care APKs
+name: Build Homigo Care Native Android APKs
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'patient/**'
-      - 'professional/**'
-      - 'shared/homigo_core/**'
+      - 'android-core/**'
+      - 'android-patient/**'
+      - 'android-professional/**'
+      - 'gradle/**'
       - '.github/workflows/build-apk.yml'
 
 jobs:
-  build-professional:
-    name: Build Professional APK
+  build-android-apks:
+    name: Test Core & Build Patient + Professional APKs
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Set up Gradle 9.3.1
-        run: |
-          curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle.zip
-          sudo mkdir -p /opt/gradle
-          sudo unzip -q -o /tmp/gradle.zip -d /opt/gradle
-          echo /opt/gradle/gradle-9.3.1/bin >> "$GITHUB_PATH"
-          /opt/gradle/gradle-9.3.1/bin/gradle --version
-
-      - name: Create Professional Firebase config
-        env:
-          PRO_GS_B64: ${{ secrets.PROFESSIONAL_GOOGLE_SERVICES_JSON_B64 }}
-        run: |
-          if [ -n "$PRO_GS_B64" ]; then
-            echo "$PRO_GS_B64" | base64 -d > professional/android/app/google-services.json
-          else
-            cat > professional/android/app/google-services.json <<'JSON'
-          {"project_info":{"project_number":"189309002462","project_id":"gen-lang-client-0790075532","storage_bucket":"gen-lang-client-0790075532.firebasestorage.app"},"client":[{"client_info":{"mobilesdk_app_id":"1:189309002462:android:f6749f7a5c920bb173d84f","android_client_info":{"package_name":"pk.homigocare.professional"}},"oauth_client":[{"client_id":"189309002462-7855ponn4aovmso4up6lhju9n12afgsn.apps.googleusercontent.com","client_type":3}],"api_key":[{"current_key":"AIzaSyAFzmw82sHo66LW3GLSf8slUgLV1DtCxZ4"}],"services":{"appinvite_service":{"other_platform_oauth_client":[{"client_id":"189309002462-7855ponn4aovmso4up6lhju9n12afgsn.apps.googleusercontent.com","client_type":3}]}}}],"configuration_version":"1"}
-          JSON
-          fi
-
-      - name: Generate Professional Gradle wrapper
-        working-directory: professional/android
-        run: |
-          printf "flutter.sdk=%s\n" "$FLUTTER_ROOT" > local.properties
-          gradle wrapper --gradle-version 9.3.1
-
-      - name: Shared core pub get & gen-l10n
-        working-directory: shared/homigo_core
-        run: |
-          flutter pub get
-          flutter gen-l10n
-
-      - name: Professional pub get, analyze, test
-        working-directory: professional
-        run: |
-          flutter pub get
-          flutter analyze --no-fatal-infos
-          flutter test
-
-      - name: Build Professional release APK
-        working-directory: professional
-        env:
-          API_BASE_URL: ${{ vars.HOMIGO_API_BASE_URL }}
-          FIRESTORE_DB_ID: ${{ vars.HOMIGO_FIRESTORE_DATABASE_ID }}
-          FIREBASE_DB_URL: ${{ vars.HOMIGO_FIREBASE_DATABASE_URL }}
-        run: |
-          API_URL="${API_BASE_URL:-https://homigocare-complete-admin-rajahaider50.vercel.app/api}"
-          DB_ID="${FIRESTORE_DB_ID:-ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e}"
-          flutter build apk --release \
-            --dart-define=HOMIGO_API_BASE_URL="$API_URL" \
-            --dart-define=HOMIGO_FIRESTORE_DATABASE_ID="$DB_ID" \
-            --dart-define=HOMIGO_FIREBASE_DATABASE_URL="${FIREBASE_DB_URL:-}"
-          mkdir -p ../APK/professional
-          cp build/app/outputs/flutter-apk/app-release.apk HomigoCare-Professional.apk
-          cp build/app/outputs/flutter-apk/app-release.apk ../APK/professional/HomigoCare-Professional.apk
-
-      - name: Upload Professional APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: HomigoCare-Professional-APK
-          path: |
-            professional/HomigoCare-Professional.apk
-            APK/professional/HomigoCare-Professional.apk
-
-  build-patient:
-    name: Build Patient APK
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Set up Gradle 9.3.1
-        run: |
-          curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle.zip
-          sudo mkdir -p /opt/gradle
-          sudo unzip -q -o /tmp/gradle.zip -d /opt/gradle
-          echo /opt/gradle/gradle-9.3.1/bin >> "$GITHUB_PATH"
-          /opt/gradle/gradle-9.3.1/bin/gradle --version
-
-      - name: Create Patient Firebase config
+      - name: Decode Firebase Android google-services.json files
         env:
           PATIENT_GS_B64: ${{ secrets.PATIENT_GOOGLE_SERVICES_JSON_B64 }}
+          PRO_GS_B64: ${{ secrets.PROFESSIONAL_GOOGLE_SERVICES_JSON_B64 }}
         run: |
           if [ -n "$PATIENT_GS_B64" ]; then
-            echo "$PATIENT_GS_B64" | base64 -d > patient/android/app/google-services.json
-          else
-            cat > patient/android/app/google-services.json <<'JSON'
-          {"project_info":{"project_number":"189309002462","project_id":"gen-lang-client-0790075532","storage_bucket":"gen-lang-client-0790075532.firebasestorage.app"},"client":[{"client_info":{"mobilesdk_app_id":"1:189309002462:android:6d9bf5171c420e6773d84f","android_client_info":{"package_name":"pk.homigocare.patient"}},"oauth_client":[{"client_id":"189309002462-7855ponn4aovmso4up6lhju9n12afgsn.apps.googleusercontent.com","client_type":3}],"api_key":[{"current_key":"AIzaSyAFzmw82sHo66LW3GLSf8slUgLV1DtCxZ4"}],"services":{"appinvite_service":{"other_platform_oauth_client":[{"client_id":"189309002462-7855ponn4aovmso4up6lhju9n12afgsn.apps.googleusercontent.com","client_type":3}]}}}],"configuration_version":"1"}
-          JSON
+            echo "$PATIENT_GS_B64" | base64 -d > android-patient/google-services.json
+          fi
+          if [ -n "$PRO_GS_B64" ]; then
+            echo "$PRO_GS_B64" | base64 -d > android-professional/google-services.json
           fi
 
-      - name: Generate Patient Gradle wrapper
-        working-directory: patient/android
-        run: |
-          printf "flutter.sdk=%s\n" "$FLUTTER_ROOT" > local.properties
-          gradle wrapper --gradle-version 9.3.1
-
-      - name: Shared core pub get & gen-l10n
-        working-directory: shared/homigo_core
-        run: |
-          flutter pub get
-          flutter gen-l10n
-
-      - name: Patient pub get, analyze, test
-        working-directory: patient
-        run: |
-          flutter pub get
-          flutter analyze --no-fatal-infos
-          flutter test
-
-      - name: Build Patient release APK
-        working-directory: patient
+      - name: Run android-core unit tests
         env:
-          API_BASE_URL: ${{ vars.HOMIGO_API_BASE_URL }}
-          FIRESTORE_DB_ID: ${{ vars.HOMIGO_FIRESTORE_DATABASE_ID }}
-          FIREBASE_DB_URL: ${{ vars.HOMIGO_FIREBASE_DATABASE_URL }}
+          HOMIGO_API_BASE_URL: ${{ vars.HOMIGO_API_BASE_URL || 'https://homigocare-complete-admin.vercel.app/api' }}
+          HOMIGO_FIRESTORE_DATABASE_ID: ${{ vars.HOMIGO_FIRESTORE_DATABASE_ID || 'ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e' }}
+          HOMIGO_FIREBASE_DATABASE_URL: ${{ vars.HOMIGO_FIREBASE_DATABASE_URL || 'https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app' }}
+        run: ./gradlew :android_core:testDebugUnitTest
+
+      - name: Build Patient & Professional APKs
+        env:
+          HOMIGO_API_BASE_URL: ${{ vars.HOMIGO_API_BASE_URL || 'https://homigocare-complete-admin.vercel.app/api' }}
+          HOMIGO_FIRESTORE_DATABASE_ID: ${{ vars.HOMIGO_FIRESTORE_DATABASE_ID || 'ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e' }}
+          HOMIGO_FIREBASE_DATABASE_URL: ${{ vars.HOMIGO_FIREBASE_DATABASE_URL || 'https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app' }}
         run: |
-          API_URL="${API_BASE_URL:-https://homigocare-complete-admin-rajahaider50.vercel.app/api}"
-          DB_ID="${FIRESTORE_DB_ID:-ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e}"
-          flutter build apk --release \
-            --dart-define=HOMIGO_API_BASE_URL="$API_URL" \
-            --dart-define=HOMIGO_FIRESTORE_DATABASE_ID="$DB_ID" \
-            --dart-define=HOMIGO_FIREBASE_DATABASE_URL="${FIREBASE_DB_URL:-}"
-          mkdir -p ../APK/patient
-          cp build/app/outputs/flutter-apk/app-release.apk HomigoCare-Patient.apk
-          cp build/app/outputs/flutter-apk/app-release.apk ../APK/patient/HomigoCare-Patient.apk
+          ./gradlew :android_patient:assembleRelease :android_professional:assembleRelease :android_patient:assembleDebug :android_professional:assembleDebug
+          mkdir -p APK/patient APK/professional
+          cp android-patient/build/outputs/apk/release/android_patient-release.apk APK/patient/HomigoCare-Patient.apk
+          cp android-professional/build/outputs/apk/release/android_professional-release.apk APK/professional/HomigoCare-Professional.apk
 
       - name: Upload Patient APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: HomigoCare-Patient-APK
           path: |
-            patient/HomigoCare-Patient.apk
             APK/patient/HomigoCare-Patient.apk
+            android-patient/build/outputs/apk/debug/android_patient-debug.apk
+
+      - name: Upload Professional APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HomigoCare-Professional-APK
+          path: |
+            APK/professional/HomigoCare-Professional.apk
+            android-professional/build/outputs/apk/debug/android_professional-debug.apk

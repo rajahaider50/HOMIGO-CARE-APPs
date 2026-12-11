@@ -3,7 +3,7 @@
 Generated from Master Build Prompt **Appendix B** and **Appendix C**.
 
 ## 1. Official Android Asset Pack (`HomigoCare_Android_Assets.zip`)
-- **Current status:** **INSTALLED & VERIFIED** (downloaded from `https://github.com/rajahaider50/complete-Apps/blob/main/HomigoCare_Android_Assets.zip`).
+- **Current status:** **INSTALLED & VERIFIED** (sourced from `HomigoCare_Android_Assets.zip` in `https://github.com/rajahaider50/HOMIGO-CARE-APPs`).
 - **Installed destinations:**
   - `res/` -> `patient/android/app/src/main/res/`, `professional/android/app/src/main/res/`, and `app/src/main/res/` (default template `.webp` and conflicting launcher XMLs removed)
   - `drawable-nodpi/*.png` + `PlayStore/ic_launcher_512.png` -> `patient/assets/images/`, `professional/assets/images/`, and `admin/public/` (plus `admin/public/favicon.png` from `homigo_logo_icon.png`)

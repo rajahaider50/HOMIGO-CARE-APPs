@@ -2,72 +2,62 @@
 
 - **Firebase Project ID:** `gen-lang-client-0790075532`
 - **Owner Google Account (Chrome Browser):** `aunabbas42201@gmail.com`
-- **Selected Firestore Database:** `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (`freeTier: true`; rules/indexes deployed successfully with an explicit database target)
+- **Selected Free-Tier Firestore Database:** `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (`freeTier: true`)
 - **Firestore Region:** `asia-south1`
+- **Realtime Database URL:** `https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app`
 - **Android App Packages:** `pk.homigocare.patient`, `pk.homigocare.professional`
-- **Plan Constraint:** Firebase **Spark Free Plan only**. Billing/Blaze must remain disabled; no Cloud Functions and no Firebase Storage. Cloudinary handles uploads.
+- **Plan Constraint:** Firebase **Spark / No-Cost Free Plan ONLY** (never enable Blaze or billing; no Firebase Cloud Functions; no Firebase Storage — Cloudinary handles all uploads).
 
-> **Browser Fallback Rule:** Earlier CLI deploys returned `HTTP 403` because project billing is disabled. Do **NOT** enable paid billing. Use **Manus's logged-in Chrome browser** (`aunabbas42201@gmail.com`) at `https://console.firebase.google.com/project/gen-lang-client-0790075532` to complete every step below directly in Firebase Console.
-
----
-
-## 1. Enable Authentication Providers & Verify Admin Account
-
-1. Open **Build -> Authentication -> Sign-in method**.
-2. Enable **Email/Password** (leave Email link optional).
-3. Enable **Google**:
-   - Set support email to `aunabbas42201@gmail.com`.
-   - Save and copy the **Web client ID** (`...apps.googleusercontent.com`) if needed for reference.
-4. Open **Authentication -> Settings -> Authorized domains** and verify these domains are present:
-   - `localhost`
-   - `homigocare-complete-admin-rajahaider50.vercel.app`
-   - Any active `.vercel.app` preview/production alias in use.
-5. Open **Authentication -> Users** and confirm `admin@gmail.com` exists and is **Enabled**.
-   - **Important:** Do **not** hardcode passwords in git or prompt files. Ensure `ADMIN_EMAIL=admin@gmail.com` and the matching `ADMIN_PASSWORD` live only in Vercel Environment Variables.
-   - When `admin@gmail.com` signs into `/admin/login`, the API endpoint `POST /api/admin/ensure-session` automatically grants `{ role: 'admin' }` custom claims and creates all default Firestore collections/settings.
+> **Important:** Project `gen-lang-client-0790075532` previously had older `freeTier: false` databases (`ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7` and `ai-studio-android-homigoca-7bf03142-f9ce-49fe-9bbf-4edb71dbafcb`). Always target **`ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e`** and deploy rules/indexes explicitly using `firestore:ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e`.
 
 ---
 
-## 2. Publish Firestore Rules & Composite Indexes (Named Database)
+## 1. Authentication Providers & Admin Accounts (Verified)
 
-1. Open **Build -> Firestore Database** in Chrome.
-2. In the database selector dropdown at the top, select:
-   `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (the Firebase-reported free-tier database). Do **not** delete any other database or enable billing.
-   - The repository targets this ID by default, and the validated rules/indexes have now been deployed successfully with an explicit named-database target.
-3. Open the **Rules** tab:
-   - Copy the full contents of `/firebase/firestore.rules` (which is kept identical to `/firestore.rules`).
-   - Paste into the Firebase Console Rules editor and click **Publish**.
-4. Open the **Indexes -> Composite** tab:
-   - Ensure every composite index listed in `/firebase/firestore.indexes.json` exists (`professionals`, `appointments`, `notifications`, `reviews`, `auditLogs`). Create any missing index via the Console UI or run `firebase deploy --only firestore:indexes` if CLI succeeds after login.
+- **Email/Password** provider: Enabled.
+- **Google** provider: Enabled.
+- **Authorized domain added:** `homigocare-complete-admin.vercel.app` (alongside `localhost` / Firebase hosting defaults).
+- **Admin accounts verified in Auth:**
+  - `admin@gmail.com` (exists & enabled; `POST /api/admin/ensure-session` assigns `{ "role": "admin" }` on sign-in when listed in `ADMIN_EMAIL` / `ADMIN_EMAILS`).
+  - `admin@homigocare.pk` (exists, enabled, and has custom claim `{ "role": "admin" }`).
+- **Security rule:** Never place `ADMIN_PASSWORD` or service-account JSON in Git. Store passwords and service-account credentials only in Vercel Environment Variables.
 
 ---
 
-## 3. Create Realtime Database (Spark Free) & Publish Rules
+## 2. Firestore Rules & Composite Indexes (`freeTier: true` Target)
 
-Patient/Professional presence indicators and the Admin Live Activity Ticker use Realtime Database (RTDB). Mobile apps safely degrade when RTDB URL is absent, so enabling RTDB unlocks live presence:
+Rules (`/firebase/firestore.rules`) and composite indexes (`/firebase/firestore.indexes.json`) have been deployed using the explicit named target:
 
-1. Open **Build -> Realtime Database**.
-2. RTDB is now created in Singapore (`asia-southeast1`) at `https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app`.
-3. The repository rules were published successfully with the Firebase connector.
-4. Save that URL in **two places**:
-   - **Vercel** (`homigocare-complete-admin`): `FIREBASE_DATABASE_URL`
-   - **GitHub Repository Variables** (`rajahaider50/complete-Apps`): `HOMIGO_FIREBASE_DATABASE_URL` (manual confirmation may still be required if GitHub API returns 403)
+```bash
+firebase deploy --only firestore:ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e
+```
+
+If updating rules later via Firebase Console (`aunabbas42201@gmail.com` -> **Build -> Firestore Database**):
+1. Select **`ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e`** in the database dropdown (not `(default)` or any `freeTier: false` database).
+2. Paste `/firebase/firestore.rules` into **Rules** and publish.
+3. Verify **Indexes -> Composite** matches `/firebase/firestore.indexes.json` (`appointments`, `professionals`, `notifications`, `reviews`).
+4. **Live smoke test:** **PENDING** (run authenticated read/write verification on `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e`).
 
 ---
 
-## 4. Register Android SHA-1 / SHA-256 & Download Fresh `google-services.json`
+## 3. Realtime Database (Spark Free) & Protected Rules
 
-Google Sign-In (`google_sign_in`) requires SHA-1 fingerprints registered in Firebase:
+- **Instance URL:** `https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app`
+- **Rules Source:** `/firebase/database.rules.json` (already deployed).
+- **Expected Security Behavior (DO NOT CHANGE TO PUBLIC):**
+  - Root `.read` and `.write` are intentionally `false`. Unauthenticated requests to `https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app/.json` returning `HTTP 401 Permission denied` confirm protection is active.
+  - `presence`: readable by authenticated users (`auth != null`); writable only by the matching user (`auth.uid === $uid`) or an admin (`auth.token.role === 'admin'`).
+  - `liveActivity`: readable only by admins (`auth.token.role === 'admin'`); appendable by authenticated users (`auth != null && !data.exists() && newData.hasChildren(['text', 'type', 'at'])`).
+- **Live authenticated smoke test:** **PENDING** (verify authenticated `presence/{uid}` and admin `liveActivity` read/write).
 
-1. Generate fingerprints from the keystore used by GitHub Actions / local Gradle builds (e.g. Android debug keystore or release keystore):
-   ```bash
-   keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
-   ```
-   *(For CI release APKs, inspect whichever keystore `.github/workflows/build-apk.yml` signs with, and add both SHA-1 & SHA-256.)*
-2. Open **Project Settings -> Your apps** in Firebase Console:
-   - Select **`pk.homigocare.patient`** -> Add Fingerprint (SHA-1 & SHA-256).
-   - Select **`pk.homigocare.professional`** -> Add Fingerprint (SHA-1 & SHA-256).
-3. **After** enabling RTDB and adding fingerprints, download fresh **`google-services.json`** for both apps. Verify each downloaded file contains:
-   - `"firebase_url"` (under `project_info`)
-   - Non-empty `"oauth_client"` entries (required for Google Sign-In)
-4. Do **NOT** commit `google-services.json` to git. Follow [`../Android/README.md`](../Android/README.md) to base64-encode both files into GitHub Actions Secrets.
+---
+
+## 4. Android SHA-1 / SHA-256 & `google-services.json`
+
+1. Ensure SHA-1 & SHA-256 fingerprints from your Android signing keystores are registered on both Firebase Android apps:
+   - `pk.homigocare.patient`
+   - `pk.homigocare.professional`
+2. Download fresh `google-services.json` files from **Project Settings -> Your apps** and confirm each includes:
+   - `"firebase_url": "https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app"` under `project_info`
+   - Non-empty `"oauth_client"` entries for Google Sign-In
+3. Never commit `google-services.json` to Git; base64-encode into GitHub Actions Secrets per [`../Android/README.md`](../Android/README.md).

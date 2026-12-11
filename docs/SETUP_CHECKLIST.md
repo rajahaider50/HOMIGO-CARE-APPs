@@ -79,45 +79,34 @@ This checklist lists every manual click required in external dashboards (Firebas
 
 ## 4. Vercel (Hobby / Free Plan)
 
-1. Push this repository to GitHub (confirm `.gitignore` blocks `.env*` and `google-services.json`).
-2. Go to [Vercel](https://vercel.com/) -> **Add New...** -> **Project** -> import your GitHub repository.
-3. Under **Configure Project**:
-   - **Framework Preset:** Vite
-   - **Root Directory:** `admin`
-4. Open **Environment Variables** and add every variable listed in `admin/.env.example`:
-   - `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_DATABASE_URL`
-   - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_DATABASE_URL`
+1. Push this repository to `https://github.com/rajahaider50/HOMIGO-CARE-APPs` (`main`; confirm `.gitignore` blocks `.env*` and `google-services.json`).
+2. Vercel project: **`homigocare-complete-admin`** (`https://homigocare-complete-admin.vercel.app`, Root Directory: `admin`).
+3. Open **Environment Variables** and add every variable listed in `admin/.env.example` (never store real secret values or passwords in Git):
+   - `FIREBASE_PROJECT_ID` (`gen-lang-client-0790075532`), `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_DATABASE_ID` (`ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e`), `FIREBASE_DATABASE_URL` (`https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app`)
+   - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_DATABASE_ID`, `VITE_FIREBASE_DATABASE_URL`
    - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
    - `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY`
-   - `WHATSAPP_BASE_URL`, `WHATSAPP_TOKEN` (optional while Demo Mode is ON)
-   - `OTP_SALT`, `BOOTSTRAP_SECRET` (generate two long random strings)
-   - `ADMIN_EMAIL` (default `admin@homigocare.pk`), `ADMIN_PASSWORD` (default `Admin@123` for demo; change after bootstrap)
-5. Click **Deploy**.
+   - `OTP_SALT`, `BOOTSTRAP_SECRET` (long random strings)
+   - `ADMIN_EMAIL` (`admin@gmail.com`), `ADMIN_EMAILS` (`admin@gmail.com,admin@homigocare.pk`), `ADMIN_PASSWORD` (private password configured in Firebase Auth & Vercel Env only)
+4. Click **Deploy** (verify `https://homigocare-complete-admin.vercel.app/install.html` returns HTTP `200`, while unauthenticated `/api/health` returns HTTP `403`).
 
 ---
 
-## 5. Post-Deploy & Stage 1 Initialization
+## 5. Post-Deploy & Initialization
 
-1. Deploy Firebase Security Rules & Indexes from your local terminal (`firebase/` folder):
+1. Deploy Firebase Security Rules & Indexes explicitly targeting the verified `freeTier: true` Firestore database and Spark RTDB:
    ```bash
    firebase login
-   firebase use <your-firebase-project-id>
-   firebase deploy --only firestore,database
+   firebase use gen-lang-client-0790075532
+   firebase deploy --only firestore:ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e
+   firebase deploy --only database
    ```
-2. Open `https://<your-vercel-url>/admin` and sign in (or trigger `POST /api/bootstrap` with `BOOTSTRAP_SECRET`).
-3. Go to **Integrations & Setup Wizard (A9)**, click **Initialize System**, optionally click **Load demo data**, and verify all health checks show green.
-4. Go to **Settings (A8)** to change the demo admin password and confirm Demo Mode is ON before the pitch.
+   *(Never weaken RTDB root `.read: false` / `.write: false` rules in `firebase/database.rules.json`.)*
+2. Open `https://homigocare-complete-admin.vercel.app/install.html` or `/admin/login` and sign in (`admin@homigocare.pk` / `admin@gmail.com`).
+3. Go to **Integrations & Setup Wizard (A9)**, click **Initialize System**, optionally click **Load demo data**, and run live authenticated smoke tests (**PENDING** until verified: Admin login & `/api/health`, Firestore read/write, RTDB presence/liveActivity, Cloudinary upload, EmailJS send).
 
 ---
 
-## 6. WhatsApp Bot-Keep OTP API (Send Endpoint Configured; Verification Contract Required)
+## 6. WhatsApp Status (Deferred — Demo Mode Active)
 
-In **Admin -> Integrations & Setup Wizard -> WhatsApp OTP Server**, choose **Bot-Keep OTP API**. The panel fills the following non-secret settings:
-
-- Base URL: `https://whatsapp-otp.bot-keep.xyz`
-- Request path: `/api/v1/send-otp`
-- Auth header: `x-api-key`
-- Request body: `{ "number": "923495031007" }` (the leading `+` is removed)
-- WhatsApp Token: paste the provider API key into the write-only token field; never commit it to Git or place it in a mobile app.
-
-The supplied provider contract documents only sending an OTP. It does not document whether the response returns the generated code or provide a verification endpoint. The current app generates and hashes its own OTP before verification, so **do not turn off Demo Mode yet**: sending the provider OTP while verifying a different local OTP would make sign-in fail. To complete live OTP, obtain one of the following from the provider: (a) a verification endpoint and its request/response contract, or (b) support for submitting a caller-provided OTP code. Until then, **Demo Mode** (`OTP 123456`) remains the safe end-to-end path.
+WhatsApp gateway integration remains **deferred** and must **not** be activated during this cycle. Keep **Demo Mode** (`OTP 123456`) active for OTP testing, while using **Email & Password** or **Continue with Google** for live authenticated logins.

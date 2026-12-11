@@ -1,13 +1,14 @@
 # HOMIGO CARE — 10-Minute Pitch Demo Card (`REL-01`)
 
 ## 1. Environment & Connected Firebase Backend
-- **Firebase Project ID:** `gen-lang-client-0790075532` (`project_number`: `189309002462`)
-- **Firestore Database ID:** `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (`freeTier: true` reported by Firebase; live rules acceptance pending verification)
+- **Firebase Project ID:** `gen-lang-client-0790075532` (Spark free plan; `project_number`: `189309002462`)
+- **Firestore Database ID:** `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (`freeTier: true`, `asia-south1`, rules/indexes deployed via `firestore:ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e`)
+- **Realtime Database URL:** `https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app` (protected `.read: false` root rules deployed)
 - **Android Packages Registered:**
   - `pk.homigocare.patient` -> `patient/android/app/google-services.json` (git-ignored)
   - `pk.homigocare.professional` -> `professional/android/app/google-services.json` (git-ignored)
   - `com.aistudio.homigocare.kmpqzx` -> `app/google-services.json` (git-ignored)
-- **Admin Panel + Vercel API:** `admin/` (deployed to Vercel Hobby at `/admin/` & `/api/`)
+- **Admin Panel + Vercel API:** `https://homigocare-complete-admin.vercel.app` (`/admin/`, `/api/`, and `/install.html`)
 - **APK Output Locations (after GitHub Actions `.github/workflows/build-apk.yml` or local Flutter CLI build):**
   - `APK/patient/HomigoCare-Patient.apk` (+ `patient/HomigoCare-Patient.apk`)
   - `APK/professional/HomigoCare-Professional.apk` (+ `professional/HomigoCare-Professional.apk`)
@@ -15,11 +16,11 @@
 ---
 
 ## 2. Demo Credentials & Seeded Accounts
-> **Demo Mode Default:** ON (OTP is always `123456` for demo whitelist phones and whenever Demo Mode is enabled in Admin -> Settings).
+> **Demo Mode Default:** ON (OTP is always `123456` for demo whitelist phones and whenever Demo Mode is enabled in Admin -> Settings; WhatsApp live gateway remains deferred).
 
 | Role | Phone / Email | Password / OTP | Starting State in Seed |
 |---|---|---|---|
-| **Admin** | `admin@homigocare.pk` (env `ADMIN_EMAIL`) | `Admin@123` (env `ADMIN_PASSWORD`) | Full Admin + `Initialize System` / `Reset Demo Data` |
+| **Admin** | `admin@homigocare.pk` / `admin@gmail.com` (`ADMIN_EMAIL`) | Set in Firebase Auth & Vercel env `ADMIN_PASSWORD` (not committed in Git) | Full Admin + `Initialize System` / `Reset Demo Data` |
 | **Patient Demo** | `0300-1234567` | OTP `123456` | Active Patient (`Ali Raza`, Lahore, `Family Members` pre-seeded) |
 | **Approved Pro Demo** | `0301-7654321` | OTP `123456` | `APPROVED` (`Dr. Ayesha Khan`, General Physician, Lahore, online-ready) |
 | **Approved Pro 2** | `0300-2223344` | OTP `123456` | `APPROVED` (`Dr. Bilal Ahmed`, Cardiologist, Karachi, online-ready) |

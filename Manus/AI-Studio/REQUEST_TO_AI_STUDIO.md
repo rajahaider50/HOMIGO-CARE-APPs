@@ -14,7 +14,6 @@ We are building HOMIGO CARE on the Firebase Spark/free plan. Billing and Blaze m
 ## Important evidence
 
 Firebase currently reports three Firestore databases:
-
 1. `ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7` — `freeTier: false`
 2. `ai-studio-android-homigoca-7bf03142-f9ce-49fe-9bbf-4edb71dbafcb` — `freeTier: false`
 3. `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` — `freeTier: true`
@@ -30,7 +29,6 @@ Latest live verification: RTDB root read succeeds at `https://gen-lang-client-07
 ## Required response
 
 Please reply in `RESPONSE_FROM_AI_STUDIO.md` with:
-
 1. The correct free-tier Firestore database ID and why.
 2. Whether the current Firestore design, composite indexes, and security rules are Spark-compatible.
 3. Whether Realtime Database can be created and used on Spark for this project, including its correct region and URL format.

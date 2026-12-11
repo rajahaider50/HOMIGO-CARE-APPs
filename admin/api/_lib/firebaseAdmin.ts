@@ -6,6 +6,11 @@ import type { IncomingMessage } from 'node:http';
 
 let cachedApp: App | null = null;
 
+const DEFAULT_FIRESTORE_DATABASE_ID =
+  'ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e';
+const DEFAULT_FIREBASE_DATABASE_URL =
+  'https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app';
+
 export function getFirebaseAdminApp(): App {
   if (cachedApp) {
     return cachedApp;
@@ -19,7 +24,15 @@ export function getFirebaseAdminApp(): App {
   const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
   const rawPrivateKey = process.env.FIREBASE_PRIVATE_KEY;
-  const databaseURL = process.env.FIREBASE_DATABASE_URL?.trim();
+  const isEmulator = Boolean(
+    process.env.FIRESTORE_EMULATOR_HOST ||
+      process.env.FIREBASE_DATABASE_EMULATOR_HOST,
+  );
+  const databaseURL =
+    process.env.FIREBASE_DATABASE_URL?.trim() ||
+    (!isEmulator && projectId === 'gen-lang-client-0790075532'
+      ? DEFAULT_FIREBASE_DATABASE_URL
+      : '');
 
   if (!projectId || !clientEmail || !rawPrivateKey) {
     throw new Error(
@@ -46,7 +59,10 @@ export function getAdminAuth(): Auth {
 }
 
 export function getAdminDb(): Firestore {
-  const databaseId = process.env.FIREBASE_DATABASE_ID?.trim();
+  const isEmulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
+  const databaseId =
+    process.env.FIREBASE_DATABASE_ID?.trim() ||
+    (isEmulator ? '' : DEFAULT_FIRESTORE_DATABASE_ID);
   if (databaseId) {
     return getFirestore(getFirebaseAdminApp(), databaseId);
   }
@@ -54,7 +70,13 @@ export function getAdminDb(): Firestore {
 }
 
 export function getAdminRtdb(): Database | null {
-  if (!process.env.FIREBASE_DATABASE_URL?.trim()) {
+  const hasRtdbUrl = Boolean(
+    process.env.FIREBASE_DATABASE_URL?.trim() ||
+      (!process.env.FIREBASE_DATABASE_EMULATOR_HOST &&
+        process.env.FIREBASE_PROJECT_ID?.trim() ===
+          'gen-lang-client-0790075532'),
+  );
+  if (!hasRtdbUrl) {
     return null;
   }
   return getDatabase(getFirebaseAdminApp());

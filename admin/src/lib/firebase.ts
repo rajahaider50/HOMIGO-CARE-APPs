@@ -14,12 +14,23 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 
+const DEFAULT_FIRESTORE_DATABASE_ID =
+  'ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e';
+const DEFAULT_FIREBASE_DATABASE_URL =
+  'https://gen-lang-client-0790075532-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim() || '';
+
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY?.trim() || '',
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN?.trim() || '',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim() || '',
+  projectId,
   appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim() || '',
-  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL?.trim() || '',
+  databaseURL:
+    import.meta.env.VITE_FIREBASE_DATABASE_URL?.trim() ||
+    (projectId === 'gen-lang-client-0790075532'
+      ? DEFAULT_FIREBASE_DATABASE_URL
+      : ''),
 };
 
 export const isFirebaseWebConfigured = Boolean(
@@ -58,7 +69,9 @@ export function getClientDb(): Firestore | null {
   const app = getFirebaseApp();
   if (!app) return null;
   if (!dbInstance) {
-    const databaseId = import.meta.env.VITE_FIREBASE_DATABASE_ID?.trim() || undefined;
+    const databaseId =
+      import.meta.env.VITE_FIREBASE_DATABASE_ID?.trim() ||
+      DEFAULT_FIRESTORE_DATABASE_ID;
     try {
       dbInstance = initializeFirestore(
         app,
