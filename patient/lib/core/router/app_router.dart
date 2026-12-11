@@ -29,12 +29,16 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
   ref.listen<AsyncValue<Patient?>>(
       currentPatientProvider, (_, __) => refreshSignal.value++);
   ref.listen<bool>(seenOnboardingProvider, (_, __) => refreshSignal.value++);
+  ref.listen<bool>(authSyncInProgressProvider, (_, __) => refreshSignal.value++);
 
   return GoRouter(
     initialLocation: '/splash',
     refreshListenable: refreshSignal,
     redirect: (BuildContext context, GoRouterState state) {
       final String loc = state.matchedLocation;
+      if (ref.read(authSyncInProgressProvider)) {
+        return loc == '/login' ? null : '/login';
+      }
       final AsyncValue<User?> userAsync = ref.read(authUserProvider);
       if (userAsync.isLoading) return loc == '/splash' ? null : '/splash';
 

@@ -1,5 +1,6 @@
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { FieldValue } from 'firebase-admin/firestore';
+import { ensureSystemInitialized, isAllowedAdminEmail } from './bootstrap.js';
 import {
   buildSignedPrivateDocUrl,
   getCloudinaryCreds,
@@ -13,6 +14,239 @@ import { sendWhatsAppMessage } from './whatsapp.js';
 export interface ApiActionResult {
   status: number;
   body: Record<string, unknown>;
+}
+
+export async function handleSessionRole(
+  user: DecodedIdToken,
+  body: { role?: string; fullName?: string; email?: string; phone?: string },
+): Promise<ApiActionResult> {
+  const role = body.role?.trim().toLowerCase();
+  if (role !== 'patient' && role !== 'professional') {
+    return {
+      status: 400,
+      body: {
+        ok: false,
+        error: {
+          code: 'INVALID_ROLE',
+          message: 'role must be "patient" or "professional".',
+        },
+      },
+    };
+  }
+
+  const db = getAdminDb();
+  const auth = getAdminAuth();
+  const email = (user.email || body.email || '').trim().toLowerCase();
+
+  if (user.role === 'admin' || isAllowedAdminEmail(email)) {
+    return {
+      status: 403,
+      body: {
+        ok: false,
+        error: {
+          code: 'ROLE_CONFLICT',
+          message: 'This account is registered as an Admin and cannot sign in as Patient or Professional.',
+        },
+      },
+    };
+  }
+
+  const adminSnap = await db.collection('admins').doc(user.uid).get();
+  if (adminSnap.exists) {
+    return {
+      status: 403,
+      body: {
+        ok: false,
+        error: {
+          code: 'ROLE_CONFLICT',
+          message: 'This account is registered as an Admin.',
+        },
+      },
+    };
+  }
+
+  const oppositeCol = role === 'patient' ? 'professionals' : 'patients';
+  const oppositeSnap = await db.collection(oppositeCol).doc(user.uid).get();
+  if (
+    oppositeSnap.exists ||
+    (typeof user.role === 'string' &&
+      user.role.length > 0 &&
+      user.role !== role)
+  ) {
+    return {
+      status: 403,
+      body: {
+        ok: false,
+        error: {
+          code: 'ROLE_CONFLICT',
+          message: `This account is already registered as a ${oppositeCol.slice(0, -1)}. Use another account.`,
+        },
+      },
+    };
+  }
+
+  const targetCol = role === 'patient' ? 'patients' : 'professionals';
+  const targetRef = db.collection(targetCol).doc(user.uid);
+  const targetSnap = await targetRef.get();
+  const existingData = targetSnap.data();
+  const existingStatus = String(existingData?.status || '');
+
+  if (existingStatus === 'SUSPENDED' || existingStatus === 'DELETED') {
+    return {
+      status: 403,
+      body: {
+        ok: false,
+        error: {
+          code: 'ACCOUNT_DISABLED',
+          message: `Your account is ${existingStatus.toLowerCase()}. Please contact support.`,
+        },
+      },
+    };
+  }
+
+  if (user.role !== role) {
+    await auth.setCustomUserClaims(user.uid, { role });
+  }
+
+  let isNewUser = false;
+  let status = existingStatus;
+  if (!targetSnap.exists) {
+    isNewUser = true;
+    const displayName =
+      (body.fullName || (typeof user.name === 'string' ? user.name : '') || '')
+        .trim();
+    const phone =
+      (typeof user.phone_number === 'string' ? user.phone_number : body.phone || '')
+        .trim();
+    const nowIso = new Date().toISOString();
+
+    if (role === 'patient') {
+      status = 'ACTIVE';
+      await targetRef.set({
+        id: user.uid,
+        fullName: displayName,
+        phone,
+        email,
+        languagePref: 'en',
+        consents: null,
+        status: 'ACTIVE',
+        profileComplete: false,
+        totalBookings: 0,
+        isDemo: false,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    } else {
+      status = 'DRAFT';
+      await targetRef.set({
+        id: user.uid,
+        fullName: displayName,
+        phone,
+        email,
+        status: 'DRAFT',
+        acceptingBookings: false,
+        avgRating: 0,
+        totalRatings: 0,
+        documents: [],
+        statusHistory: [{ status: 'DRAFT', at: nowIso, by: user.uid }],
+        isDemo: false,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
+
+    await db.collection('auditLogs').add({
+      actorUid: user.uid,
+      actorRole: role,
+      action: 'SESSION_ROLE_CREATED',
+      targetType: targetCol,
+      targetId: user.uid,
+      summary: `Registered ${role} account via Email/Google sign-in`,
+      meta: { email: email || undefined, signInProvider: user.firebase?.sign_in_provider },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  }
+
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      uid: user.uid,
+      role,
+      isNewUser,
+      status: status || (role === 'patient' ? 'ACTIVE' : 'DRAFT'),
+    },
+  };
+}
+
+export async function handleEnsureAdminSession(
+  user: DecodedIdToken,
+): Promise<ApiActionResult> {
+  const email = (user.email || '').trim().toLowerCase();
+  if (!email || !isAllowedAdminEmail(email)) {
+    return {
+      status: 403,
+      body: {
+        ok: false,
+        error: {
+          code: 'NOT_AUTHORISED',
+          message: 'This account is not in the authorized admin allow-list.',
+        },
+      },
+    };
+  }
+
+  const db = getAdminDb();
+  const auth = getAdminAuth();
+  const [patSnap, proSnap] = await Promise.all([
+    db.collection('patients').doc(user.uid).get(),
+    db.collection('professionals').doc(user.uid).get(),
+  ]);
+  if (patSnap.exists || proSnap.exists) {
+    return {
+      status: 403,
+      body: {
+        ok: false,
+        error: {
+          code: 'ROLE_CONFLICT',
+          message: 'Patient or Professional accounts cannot sign in as Admin.',
+        },
+      },
+    };
+  }
+
+  const claimUpdated = user.role !== 'admin';
+  if (claimUpdated) {
+    await auth.setCustomUserClaims(user.uid, { role: 'admin' });
+  }
+
+  const initResult = await ensureSystemInitialized(user.uid, email);
+
+  if (claimUpdated || initResult.created.length > 0) {
+    await db.collection('auditLogs').add({
+      actorUid: user.uid,
+      actorRole: 'admin',
+      action: 'ADMIN_SESSION_ENSURED',
+      targetType: 'system',
+      targetId: user.uid,
+      summary: `Admin session verified and system initialized (${initResult.created.length} defaults created)`,
+      meta: { email, claimUpdated, created: initResult.created },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  }
+
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      uid: user.uid,
+      email,
+      role: 'admin',
+      claimUpdated,
+      initialized: true,
+      created: initResult.created,
+    },
+  };
 }
 
 export async function handleUploadSign(

@@ -5,10 +5,12 @@ import { requireAdmin, verifyBearerToken } from './_lib/firebaseAdmin.js';
 import {
   handleAdminSecrets,
   handleDocUrl,
+  handleEnsureAdminSession,
   handleHealthCheck,
   handleNotify,
   handlePatientStatus,
   handleProfessionalStatus,
+  handleSessionRole,
   handleUploadSign,
 } from './_lib/handlers.js';
 import { readJsonBody, sendError, sendJson } from './_lib/http.js';
@@ -121,6 +123,34 @@ export default async function handler(
       }
       const body = await readJsonBody<{ event?: string; refId?: string }>(req);
       const out = await handleNotify(user, body);
+      sendJson(res, out.status, out.body);
+      return;
+    }
+
+    if (route === '/api/auth/session-role' && method === 'POST') {
+      const user = await verifyBearerToken(req);
+      if (!user) {
+        sendError(res, 401, 'UNAUTHORIZED', 'Firebase ID token required.');
+        return;
+      }
+      const body = await readJsonBody<{
+        role?: string;
+        fullName?: string;
+        email?: string;
+        phone?: string;
+      }>(req);
+      const out = await handleSessionRole(user, body);
+      sendJson(res, out.status, out.body);
+      return;
+    }
+
+    if (route === '/api/admin/ensure-session' && method === 'POST') {
+      const user = await verifyBearerToken(req);
+      if (!user) {
+        sendError(res, 401, 'UNAUTHORIZED', 'Firebase ID token required.');
+        return;
+      }
+      const out = await handleEnsureAdminSession(user);
       sendJson(res, out.status, out.body);
       return;
     }

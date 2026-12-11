@@ -23,7 +23,8 @@ class LanguageNotifier extends Notifier<LanguageCode> {
     try {
       final SharedPreferences prefs = ref.watch(sharedPrefsProvider);
       return LanguageCode.fromString(prefs.getString(_prefKey));
-    } catch (_) {
+    } catch (e) {
+      HomigoConsole.instance.warn('Language', 'Prefs read failed: $e');
       return LanguageCode.en;
     }
   }
@@ -37,7 +38,9 @@ class LanguageNotifier extends Notifier<LanguageCode> {
       if (user != null) {
         await ref.read(patientRepositoryProvider).updateLanguage(user.uid, lang);
       }
-    } catch (_) {}
+    } catch (e) {
+      HomigoConsole.instance.warn('Language', 'Language persist failed: $e');
+    }
   }
 
   Future<void> toggle() =>
@@ -55,7 +58,8 @@ class SeenOnboardingNotifier extends Notifier<bool> {
     try {
       final SharedPreferences prefs = ref.watch(sharedPrefsProvider);
       return prefs.getBool(_prefKey) ?? false;
-    } catch (_) {
+    } catch (e) {
+      HomigoConsole.instance.warn('Onboarding', 'Prefs read failed: $e');
       return false;
     }
   }
@@ -65,7 +69,9 @@ class SeenOnboardingNotifier extends Notifier<bool> {
     try {
       final SharedPreferences prefs = ref.read(sharedPrefsProvider);
       await prefs.setBool(_prefKey, true);
-    } catch (_) {}
+    } catch (e) {
+      HomigoConsole.instance.warn('Onboarding', 'Prefs save failed: $e');
+    }
   }
 }
 
@@ -85,12 +91,36 @@ FirebaseFirestore resolvePatientFirestore() {
   return FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: dbId);
 }
 
+FirebaseDatabase? resolvePatientRtdb() {
+  try {
+    final String explicitUrl = AppConfig.firebaseDatabaseUrl.trim();
+    if (explicitUrl.isNotEmpty) {
+      return FirebaseDatabase.instanceFor(
+        app: Firebase.app(),
+        databaseURL: explicitUrl,
+      );
+    }
+    final String? appDbUrl = Firebase.app().options.databaseURL;
+    if (appDbUrl != null && appDbUrl.trim().isNotEmpty) {
+      return FirebaseDatabase.instance;
+    }
+    HomigoConsole.instance.warn(
+      'RTDB',
+      'Realtime Database URL is not set; online presence is paused until RTDB is enabled in Firebase and google-services.json includes firebase_url.',
+    );
+    return null;
+  } catch (e, st) {
+    HomigoConsole.instance.error('RTDB', e, stackTrace: st);
+    return null;
+  }
+}
+
 final Provider<PatientRepository> patientRepositoryProvider =
     Provider<PatientRepository>((Ref ref) {
   return PatientRepository(
     firestore: resolvePatientFirestore(),
     auth: FirebaseAuth.instance,
-    rtdb: FirebaseDatabase.instance,
+    rtdb: resolvePatientRtdb(),
     apiClient: ref.watch(apiClientProvider),
   );
 });
@@ -105,13 +135,26 @@ final StreamProvider<User?> authUserProvider = StreamProvider<User?>((Ref ref) {
   return FirebaseAuth.instance.authStateChanges();
 });
 
+final StateProvider<bool> authSyncInProgressProvider =
+    StateProvider<bool>((Ref ref) => false);
+
 final StreamProvider<AppSettings> appSettingsProvider =
     StreamProvider<AppSettings>((Ref ref) {
+  final User? user = ref.watch(authUserProvider).valueOrNull;
+  if (user == null) {
+    return Stream<AppSettings>.value(const AppSettings());
+  }
   return ref.watch(patientRepositoryProvider).watchAppSettings();
 });
 
 final StreamProvider<IntegrationsPublicConfig> integrationsConfigProvider =
     StreamProvider<IntegrationsPublicConfig>((Ref ref) {
+  final User? user = ref.watch(authUserProvider).valueOrNull;
+  if (user == null) {
+    return Stream<IntegrationsPublicConfig>.value(
+      const IntegrationsPublicConfig(),
+    );
+  }
   return ref.watch(patientRepositoryProvider).watchIntegrationsConfig();
 });
 

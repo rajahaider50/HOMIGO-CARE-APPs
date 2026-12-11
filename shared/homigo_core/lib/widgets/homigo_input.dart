@@ -21,7 +21,9 @@ class HomigoTextField extends StatelessWidget {
     this.maxLines = 1,
     this.maxLength,
     this.readOnly = false,
+    this.obscureText = false,
     this.prefixIcon,
+    this.suffixIcon,
     this.onChanged,
     this.inputFormatters,
     this.textDirection,
@@ -35,7 +37,9 @@ class HomigoTextField extends StatelessWidget {
   final int maxLines;
   final int? maxLength;
   final bool readOnly;
+  final bool obscureText;
   final IconData? prefixIcon;
+  final Widget? suffixIcon;
   final ValueChanged<String>? onChanged;
   final List<TextInputFormatter>? inputFormatters;
   final TextDirection? textDirection;
@@ -55,8 +59,9 @@ class HomigoTextField extends StatelessWidget {
         TextField(
           controller: controller,
           readOnly: readOnly,
+          obscureText: obscureText,
           keyboardType: keyboardType,
-          maxLines: maxLines,
+          maxLines: obscureText ? 1 : maxLines,
           maxLength: maxLength,
           onChanged: onChanged,
           inputFormatters: inputFormatters,
@@ -72,6 +77,7 @@ class HomigoTextField extends StatelessWidget {
             prefixIcon: prefixIcon != null
                 ? Icon(prefixIcon, size: 20, color: HomigoColors.slate)
                 : null,
+            suffixIcon: suffixIcon,
             fillColor: readOnly ? HomigoColors.bg : HomigoColors.surface,
             counterText: maxLength != null ? null : '',
           ),

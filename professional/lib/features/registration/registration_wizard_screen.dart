@@ -36,6 +36,7 @@ class _RegistrationWizardScreenState
   late RegistrationDraft _draft;
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _ageCtrl = TextEditingController();
+  final TextEditingController _phoneDisplayCtrl = TextEditingController();
   final TextEditingController _emailCtrl = TextEditingController();
   final TextEditingController _licenseCtrl = TextEditingController();
   final TextEditingController _feeCtrl = TextEditingController();
@@ -74,9 +75,18 @@ class _RegistrationWizardScreenState
       _draft = saved;
     }
 
+    final User? user = FirebaseAuth.instance.currentUser;
+    final String rawPhone =
+        existing?.phone ?? user?.phoneNumber ?? '';
+    _phoneDisplayCtrl.text = rawPhone.trim().isNotEmpty
+        ? PhoneUtils.toDisplay(rawPhone)
+        : 'Email / Google Account';
+
     _nameCtrl.text = _draft.fullName;
     _ageCtrl.text = _draft.ageText;
-    _emailCtrl.text = _draft.email;
+    _emailCtrl.text = _draft.email.trim().isNotEmpty
+        ? _draft.email
+        : (user?.email ?? '');
     _licenseCtrl.text = _draft.licenseNo;
     _feeCtrl.text = _draft.feePkrText;
     _bioCtrl.text = _draft.bio;
@@ -98,6 +108,7 @@ class _RegistrationWizardScreenState
   void dispose() {
     _nameCtrl.dispose();
     _ageCtrl.dispose();
+    _phoneDisplayCtrl.dispose();
     _emailCtrl.dispose();
     _licenseCtrl.dispose();
     _feeCtrl.dispose();
@@ -177,8 +188,9 @@ class _RegistrationWizardScreenState
         _draft.photoPublicId = uploaded.publicId;
       });
       _persistDraft();
-    } catch (e) {
-      setState(() => _uploadError = e.toString());
+    } catch (e, st) {
+      HomigoConsole.instance.error('ProUploadPhoto', e, stackTrace: st);
+      setState(() => _uploadError = ErrorMapper.localize(e, lang));
     } finally {
       if (mounted) setState(() => _uploadingPhoto = false);
     }
@@ -253,8 +265,9 @@ class _RegistrationWizardScreenState
         _draft.documents.add(docEntry);
       });
       _persistDraft();
-    } catch (e) {
-      setState(() => _uploadError = e.toString());
+    } catch (e, st) {
+      HomigoConsole.instance.error('ProUploadDoc', e, stackTrace: st);
+      setState(() => _uploadError = ErrorMapper.localize(e, lang));
     } finally {
       if (mounted) setState(() => _uploadingDocType = null);
     }
@@ -279,8 +292,7 @@ class _RegistrationWizardScreenState
     try {
       final Professional? existing =
           ref.read(currentProfessionalProvider).valueOrNull;
-      final String phone =
-          existing?.phone ?? user.phoneNumber ?? '+923000000000';
+      final String phone = existing?.phone ?? user.phoneNumber ?? '';
 
       final Professional nextProfile = Professional(
         id: user.uid,
@@ -320,9 +332,10 @@ class _RegistrationWizardScreenState
 
       if (!mounted) return;
       context.go('/status');
-    } catch (e) {
+    } catch (e, st) {
+      HomigoConsole.instance.error('ProSubmit', e, stackTrace: st);
       if (!mounted) return;
-      setState(() => _submitError = e.toString());
+      setState(() => _submitError = ErrorMapper.localize(e, lang));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -449,8 +462,13 @@ class _RegistrationWizardScreenState
   }
 
   Widget _buildStep1Personal(LanguageCode lang, String phone) {
-    final String displayPhone =
-        phone.isNotEmpty ? PhoneUtils.toDisplay(phone) : '+92 ...';
+    final String nextPhone = phone.trim().isNotEmpty
+        ? PhoneUtils.toDisplay(phone)
+        : 'Email / Google Account';
+    if (_phoneDisplayCtrl.text.isEmpty ||
+        (phone.trim().isNotEmpty && _phoneDisplayCtrl.text != nextPhone)) {
+      _phoneDisplayCtrl.text = nextPhone;
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -568,7 +586,7 @@ class _RegistrationWizardScreenState
         const SizedBox(height: 14),
         HomigoTextField(
           label: HomigoStrings.tr(lang, 'phone_label'),
-          controller: TextEditingController(text: displayPhone),
+          controller: _phoneDisplayCtrl,
           readOnly: true,
           prefixIcon: LucideIcons.phone,
           textDirection: TextDirection.ltr,

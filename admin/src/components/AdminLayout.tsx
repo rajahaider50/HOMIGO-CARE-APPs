@@ -8,6 +8,7 @@ import {
   PlugZap,
   Settings,
   Stethoscope,
+  Terminal,
   Users,
   WifiOff,
   X,
@@ -16,6 +17,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../context/I18nContext';
+import { adminConsole } from '../lib/console';
 
 export function AdminLayout({
   title,
@@ -189,6 +191,17 @@ export function AdminLayout({
             <span className="hidden text-sm font-medium text-slate sm:inline">
               {user?.displayName || user?.email || 'Admin'}
             </span>
+
+            <button
+              type="button"
+              onClick={adminConsole.togglePanel}
+              aria-label="Toggle diagnostic console"
+              title="Diagnostic Console"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-pill border border-line bg-surface px-3 text-xs font-semibold text-ink hover:border-primary/40 hover:bg-bg"
+            >
+              <Terminal className="h-4 w-4 text-primary" strokeWidth={1.75} />
+              <span className="hidden lg:inline">Console</span>
+            </button>
 
             <button
               type="button"

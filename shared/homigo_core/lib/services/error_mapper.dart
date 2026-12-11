@@ -25,6 +25,10 @@ abstract final class ErrorMapper {
           return error.message;
       }
     }
-    return error.toString();
+    final String msg = error.toString();
+    if (msg.contains('sign_in_failed') || msg.contains('ApiException: 10')) {
+      return 'Google Sign-In configuration incomplete (error 10). Add Android SHA-1 & SHA-256 in Firebase Console and update google-services.json.';
+    }
+    return msg;
   }
 }

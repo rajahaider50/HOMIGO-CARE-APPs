@@ -5,6 +5,8 @@ import {
   type User,
 } from 'firebase/auth';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { ApiError, apiRequest } from '../lib/api';
+import { adminConsole } from '../lib/console';
 import { getClientAuth, isFirebaseWebConfigured } from '../lib/firebase';
 
 interface AuthContextValue {
@@ -18,6 +20,34 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+async function verifyAndEnsureAdminSession(nextUser: User): Promise<void> {
+  let tokenResult = await nextUser.getIdTokenResult(true);
+  if (tokenResult.claims.role === 'admin') {
+    // Idempotently ensure baseline system docs exist on session resume/login too
+    try {
+      await apiRequest('/api/admin/ensure-session', { method: 'POST' });
+    } catch (err) {
+      adminConsole.warn(
+        'AUTH',
+        'Admin ensure-session background check returned a warning (existing claim kept).',
+        err,
+      );
+    }
+    return;
+  }
+
+  // Claim not yet assigned (e.g., admin@gmail.com freshly created in Firebase Console)
+  await apiRequest('/api/admin/ensure-session', { method: 'POST' });
+  tokenResult = await nextUser.getIdTokenResult(true);
+  if (tokenResult.claims.role !== 'admin') {
+    throw new ApiError(
+      403,
+      'NOT_AUTHORISED',
+      'Admin role claim was not granted for this account.',
+    );
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -39,17 +69,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const tokenResult = await nextUser.getIdTokenResult(true);
-        if (tokenResult.claims.role !== 'admin') {
-          await signOut(auth);
-          setUser(null);
-          setAuthError('NOT_AUTHORISED');
-        } else {
-          setUser(nextUser);
-          setAuthError(null);
-        }
-      } catch {
+        await verifyAndEnsureAdminSession(nextUser);
+        setUser(nextUser);
+        setAuthError(null);
+        adminConsole.info(
+          'AUTH',
+          `Signed in as admin ${nextUser.email || nextUser.uid}`,
+        );
+      } catch (err) {
+        adminConsole.error('AUTH', 'Admin session verification failed', err);
+        await signOut(auth).catch(() => undefined);
         setUser(null);
+        if (err instanceof ApiError && err.status === 403) {
+          setAuthError('NOT_AUTHORISED');
+        } else if (err instanceof ApiError) {
+          setAuthError(`${err.code}: ${err.message}`);
+        } else {
+          setAuthError(
+            err instanceof Error ? err.message : 'Admin session check failed.',
+          );
+        }
       } finally {
         setLoading(false);
       }
@@ -66,15 +105,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setAuthError(null);
     const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-    const tokenResult = await cred.user.getIdTokenResult(true);
-    if (tokenResult.claims.role !== 'admin') {
-      await signOut(auth);
+    try {
+      await verifyAndEnsureAdminSession(cred.user);
+      setUser(cred.user);
+      adminConsole.info(
+        'AUTH',
+        `Admin login verified & initialized for ${cred.user.email || cred.user.uid}`,
+      );
+      return true;
+    } catch (err) {
+      adminConsole.error('AUTH', 'Admin role check/init failed after login', err);
+      await signOut(auth).catch(() => undefined);
       setUser(null);
-      setAuthError('NOT_AUTHORISED');
+      if (err instanceof ApiError && err.status === 403) {
+        setAuthError('NOT_AUTHORISED');
+      } else if (err instanceof ApiError) {
+        setAuthError(`${err.code}: ${err.message}`);
+      } else {
+        setAuthError(
+          err instanceof Error ? err.message : 'Failed to initialize admin session.',
+        );
+      }
       return false;
     }
-    setUser(cred.user);
-    return true;
   };
 
   const logout = async () => {
@@ -83,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await signOut(auth);
     }
     setUser(null);
+    adminConsole.info('AUTH', 'Admin logged out');
   };
 
   return (

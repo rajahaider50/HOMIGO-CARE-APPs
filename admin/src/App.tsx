@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
+import { DebugConsole } from './components/DebugConsole';
 import { LoadingSkeleton } from './components/States';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { I18nProvider } from './context/I18nContext';
@@ -112,6 +113,7 @@ export function App() {
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
           <Toaster position="top-right" richColors />
+          <DebugConsole />
         </BrowserRouter>
       </AuthProvider>
     </I18nProvider>

@@ -1,50 +1,121 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:homigo_core/homigo_core.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/config/app_config.dart';
 import 'core/providers/app_providers.dart';
 import 'core/router/app_router.dart';
 import 'core/services/fcm_service.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+void main() {
+  runZonedGuarded<Future<void>>(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
 
-  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ),
-  );
+      FlutterError.onError = (FlutterErrorDetails details) {
+        FlutterError.presentError(details);
+        HomigoConsole.instance.reportFatal(
+          details.exception,
+          details.stack ?? StackTrace.current,
+          source: 'FlutterError',
+          details: details.context?.toDescription(),
+        );
+      };
 
-  final SharedPreferences prefs = await SharedPreferences.getInstance();
+      PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+        HomigoConsole.instance.reportFatal(
+          error,
+          stack,
+          source: 'PlatformError',
+        );
+        return true;
+      };
 
-  String? firebaseInitError;
-  try {
-    await Firebase.initializeApp();
-    resolveProFirestore().settings = const Settings(
-      persistenceEnabled: true,
-    );
-    await FcmService.initOptional();
-  } catch (e) {
-    firebaseInitError = e.toString();
-  }
+      ErrorWidget.builder = (FlutterErrorDetails details) {
+        return HomigoCrashScreen(
+          title: 'Homigo Care Pro · UI Render Error',
+          message: details.exceptionAsString(),
+          details: details.context?.toDescription(),
+          stackTrace: details.stack?.toString(),
+          onOpenConsole: () => HomigoConsole.instance.openPanel(),
+        );
+      };
 
-  runApp(
-    ProviderScope(
-      overrides: <Override>[
-        sharedPrefsProvider.overrideWithValue(prefs),
-      ],
-      child: HomigoProfessionalApp(firebaseInitError: firebaseInitError),
-    ),
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      SystemChrome.setSystemUIOverlayStyle(
+        const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarIconBrightness: Brightness.dark,
+        ),
+      );
+
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      HomigoConsole.instance.info(
+        'Boot',
+        'Professional App starting · API=${AppConfig.apiBaseUrl} · DB=${AppConfig.firestoreDatabaseId}',
+      );
+
+      String? firebaseInitError;
+      String? firebaseInitStack;
+      try {
+        await Firebase.initializeApp();
+        HomigoConsole.instance.info('Firebase', 'Firebase.initializeApp() succeeded.');
+        try {
+          resolveProFirestore().settings = const Settings(
+            persistenceEnabled: true,
+          );
+          HomigoConsole.instance.info(
+            'Firestore',
+            'Persistence enabled (${AppConfig.firestoreDatabaseId}).',
+          );
+        } catch (e, st) {
+          HomigoConsole.instance.warn(
+            'Firestore',
+            'Firestore settings configuration skipped: $e',
+          );
+          HomigoConsole.instance.error('Firestore', e, stackTrace: st);
+        }
+        await FcmService.initOptional();
+      } catch (e, st) {
+        firebaseInitError = e.toString();
+        firebaseInitStack = st.toString();
+        HomigoConsole.instance.error(
+          'FirebaseInit',
+          e,
+          stackTrace: st,
+          details: 'Firebase.initializeApp() failed at launch',
+        );
+      }
+
+      runApp(
+        ProviderScope(
+          overrides: <Override>[
+            sharedPrefsProvider.overrideWithValue(prefs),
+          ],
+          child: HomigoProfessionalApp(
+            firebaseInitError: firebaseInitError,
+            firebaseInitStack: firebaseInitStack,
+          ),
+        ),
+      );
+    },
+    (Object error, StackTrace stack) {
+      HomigoConsole.instance.reportFatal(
+        error,
+        stack,
+        source: 'UncaughtZoneError',
+      );
+    },
   );
 }
 
@@ -52,9 +123,11 @@ class HomigoProfessionalApp extends ConsumerWidget {
   const HomigoProfessionalApp({
     super.key,
     this.firebaseInitError,
+    this.firebaseInitStack,
   });
 
   final String? firebaseInitError;
+  final String? firebaseInitStack;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,40 +139,13 @@ class HomigoProfessionalApp extends ConsumerWidget {
         debugShowCheckedModeBanner: false,
         title: 'Homigo Care Pro',
         theme: HomigoTheme.light(locale: locale),
-        home: Scaffold(
-          body: SafeArea(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: HomigoCard(
-                  borderColor: HomigoColors.error.withValues(alpha: 0.4),
-                  color: HomigoColors.errorTint,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      const Icon(
-                        LucideIcons.triangleAlert,
-                        size: 36,
-                        color: HomigoColors.error,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Firebase Setup Required',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Place google-services.json inside professional/android/app/ '
-                        'to connect this build to Firebase.\n\n$firebaseInitError',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+        home: HomigoCrashScreen(
+          title: 'Homigo Care Pro · Firebase Initialization Error',
+          message: firebaseInitError!,
+          details:
+              'Ensure professional/android/app/google-services.json matches pk.homigocare.professional and your Firebase project.',
+          stackTrace: firebaseInitStack,
+          onOpenConsole: () => HomigoConsole.instance.openPanel(),
         ),
       );
     }
@@ -125,7 +171,10 @@ class HomigoProfessionalApp extends ConsumerWidget {
         return Directionality(
           textDirection:
               lang == LanguageCode.ur ? TextDirection.rtl : TextDirection.ltr,
-          child: child ?? const SizedBox.shrink(),
+          child: HomigoConsoleOverlay(
+            appLabel: 'Homigo Care Pro',
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
     );

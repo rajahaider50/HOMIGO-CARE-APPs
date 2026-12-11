@@ -16,7 +16,7 @@ class PatientRepository {
   PatientRepository({
     required FirebaseFirestore firestore,
     required FirebaseAuth auth,
-    required FirebaseDatabase rtdb,
+    required FirebaseDatabase? rtdb,
     required HomigoApiClient apiClient,
   })  : _db = firestore,
         _auth = auth,
@@ -25,7 +25,7 @@ class PatientRepository {
 
   final FirebaseFirestore _db;
   final FirebaseAuth _auth;
-  final FirebaseDatabase _rtdb;
+  final FirebaseDatabase? _rtdb;
   final HomigoApiClient _api;
 
   Stream<AppSettings> watchAppSettings() {
@@ -34,7 +34,10 @@ class PatientRepository {
         .doc('app')
         .snapshots()
         .map((DocumentSnapshot<Map<String, dynamic>> snap) =>
-            AppSettings.fromMap(snap.data()));
+            AppSettings.fromMap(snap.data()))
+        .handleError((Object e, StackTrace st) {
+      HomigoConsole.instance.error('Firestore', e, stackTrace: st, details: 'settings/app');
+    });
   }
 
   Stream<IntegrationsPublicConfig> watchIntegrationsConfig() {
@@ -43,7 +46,10 @@ class PatientRepository {
         .doc('integrations')
         .snapshots()
         .map((DocumentSnapshot<Map<String, dynamic>> snap) =>
-            IntegrationsPublicConfig.fromMap(snap.data()));
+            IntegrationsPublicConfig.fromMap(snap.data()))
+        .handleError((Object e, StackTrace st) {
+      HomigoConsole.instance.error('Firestore', e, stackTrace: st, details: 'settings/integrations');
+    });
   }
 
   Stream<Patient?> watchOwnProfile(String uid) {
@@ -54,6 +60,8 @@ class PatientRepository {
         .map((DocumentSnapshot<Map<String, dynamic>> snap) {
       if (!snap.exists || snap.data() == null) return null;
       return Patient.fromMap(snap.data()!, docId: snap.id);
+    }).handleError((Object e, StackTrace st) {
+      HomigoConsole.instance.error('Firestore', e, stackTrace: st, details: 'patients/$uid');
     });
   }
 
@@ -167,7 +175,11 @@ class PatientRepository {
   }
 
   Stream<Map<String, bool>> watchOnlinePresence() {
-    return _rtdb.ref('presence').onValue.map((DatabaseEvent event) {
+    final FirebaseDatabase? db = _rtdb;
+    if (db == null) {
+      return Stream<Map<String, bool>>.value(const <String, bool>{});
+    }
+    return db.ref('presence').onValue.map((DatabaseEvent event) {
       final Object? val = event.snapshot.value;
       if (val is! Map<Object?, Object?>) return const <String, bool>{};
       final Map<String, bool> out = <String, bool>{};
@@ -177,7 +189,9 @@ class PatientRepository {
         }
       });
       return out;
-    }).handleError((Object _) => const <String, bool>{});
+    }).handleError((Object e, StackTrace st) {
+      HomigoConsole.instance.warn('RTDB', 'Presence stream fallback: $e');
+    });
   }
 
   Future<void> saveConsents(String uid, PatientConsents consents) {
@@ -367,7 +381,9 @@ class PatientRepository {
         'createdAt': FieldValue.serverTimestamp(),
       });
       await post.commit();
-    } catch (_) {}
+    } catch (e) {
+      HomigoConsole.instance.warn('Booking', 'Post-booking batch skipped: $e');
+    }
 
     await _scheduleReminderForSlot(
       appointmentId: apptRef.id,
@@ -376,13 +392,17 @@ class PatientRepository {
       slotTime: slotTime,
     );
 
-    try {
-      await _rtdb.ref('liveActivity').push().set(<String, dynamic>{
-        'text': 'New Booking: $bookingId ($dateYmd $slotTime)',
-        'type': 'BOOKING_CREATED',
-        'at': DateTime.now().millisecondsSinceEpoch,
-      });
-    } catch (_) {}
+    if (_rtdb != null) {
+      try {
+        await _rtdb.ref('liveActivity').push().set(<String, dynamic>{
+          'text': 'New Booking: $bookingId ($dateYmd $slotTime)',
+          'type': 'BOOKING_CREATED',
+          'at': DateTime.now().millisecondsSinceEpoch,
+        });
+      } catch (e) {
+        HomigoConsole.instance.warn('RTDB', 'liveActivity push skipped: $e');
+      }
+    }
 
     try {
       final String? token = await _auth.currentUser?.getIdToken();
@@ -394,7 +414,9 @@ class PatientRepository {
           toUid: professional.id,
         );
       }
-    } catch (_) {}
+    } catch (e) {
+      HomigoConsole.instance.warn('Notify', 'notifyEvent skipped: $e');
+    }
 
     return Appointment(
       id: apptRef.id,
@@ -703,6 +725,8 @@ class PatientRepository {
           triggerMs: oneHourBefore.millisecondsSinceEpoch,
         );
       }
-    } catch (_) {}
+    } catch (e) {
+      HomigoConsole.instance.warn('Reminder', 'Reminder schedule skipped: $e');
+    }
   }
 }

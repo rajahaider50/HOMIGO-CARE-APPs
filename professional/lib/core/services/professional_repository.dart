@@ -8,7 +8,7 @@ class ProfessionalRepository {
   ProfessionalRepository({
     required FirebaseFirestore firestore,
     required FirebaseAuth auth,
-    required FirebaseDatabase rtdb,
+    required FirebaseDatabase? rtdb,
     required HomigoApiClient apiClient,
   })  : _db = firestore,
         _auth = auth,
@@ -17,7 +17,7 @@ class ProfessionalRepository {
 
   final FirebaseFirestore _db;
   final FirebaseAuth _auth;
-  final FirebaseDatabase _rtdb;
+  final FirebaseDatabase? _rtdb;
   final HomigoApiClient _api;
 
   Stream<AppSettings> watchAppSettings() {
@@ -26,7 +26,10 @@ class ProfessionalRepository {
         .doc('app')
         .snapshots()
         .map((DocumentSnapshot<Map<String, dynamic>> snap) =>
-            AppSettings.fromMap(snap.data()));
+            AppSettings.fromMap(snap.data()))
+        .handleError((Object e, StackTrace st) {
+      HomigoConsole.instance.error('Firestore', e, stackTrace: st, details: 'settings/app');
+    });
   }
 
   Stream<IntegrationsPublicConfig> watchIntegrationsConfig() {
@@ -35,7 +38,10 @@ class ProfessionalRepository {
         .doc('integrations')
         .snapshots()
         .map((DocumentSnapshot<Map<String, dynamic>> snap) =>
-            IntegrationsPublicConfig.fromMap(snap.data()));
+            IntegrationsPublicConfig.fromMap(snap.data()))
+        .handleError((Object e, StackTrace st) {
+      HomigoConsole.instance.error('Firestore', e, stackTrace: st, details: 'settings/integrations');
+    });
   }
 
   Stream<Professional?> watchOwnProfile(String uid) {
@@ -46,6 +52,8 @@ class ProfessionalRepository {
         .map((DocumentSnapshot<Map<String, dynamic>> snap) {
       if (!snap.exists || snap.data() == null) return null;
       return Professional.fromMap(snap.data()!, docId: snap.id);
+    }).handleError((Object e, StackTrace st) {
+      HomigoConsole.instance.error('Firestore', e, stackTrace: st, details: 'professionals/$uid');
     });
   }
 
@@ -146,14 +154,16 @@ class ProfessionalRepository {
     await batch.commit();
 
     // RTDB live feed best-effort update
-    try {
-      await _rtdb.ref('liveActivity').push().set(<String, dynamic>{
-        'text': 'New Professional: ${profile.fullName} — Pending',
-        'type': 'PRO_SUBMITTED',
-        'at': DateTime.now().millisecondsSinceEpoch,
-      });
-    } catch (_) {
-      // Non-blocking if RTDB offline
+    if (_rtdb != null) {
+      try {
+        await _rtdb.ref('liveActivity').push().set(<String, dynamic>{
+          'text': 'New Professional: ${profile.fullName} — Pending',
+          'type': 'PRO_SUBMITTED',
+          'at': DateTime.now().millisecondsSinceEpoch,
+        });
+      } catch (e) {
+        HomigoConsole.instance.warn('RTDB', 'liveActivity push skipped: $e');
+      }
     }
   }
 
@@ -212,8 +222,10 @@ class ProfessionalRepository {
 
   /// Updates RTDB `/presence/{uid}` with `onDisconnect()` cleanup ([ADD-09]).
   Future<void> setOnlinePresence(String uid, bool online) async {
+    final FirebaseDatabase? db = _rtdb;
+    if (db == null) return;
     try {
-      final DatabaseReference ref = _rtdb.ref('presence/$uid');
+      final DatabaseReference ref = db.ref('presence/$uid');
       if (online) {
         await ref.onDisconnect().set(<String, dynamic>{
           'online': false,
@@ -224,8 +236,8 @@ class ProfessionalRepository {
         'online': online,
         'lastSeen': ServerValue.timestamp,
       });
-    } catch (_) {
-      // Non-blocking if RTDB offline
+    } catch (e) {
+      HomigoConsole.instance.warn('RTDB', 'Presence update skipped: $e');
     }
   }
 
@@ -527,8 +539,8 @@ class ProfessionalRepository {
           triggerMs: triggerMs,
         );
       }
-    } catch (_) {
-      // Non-blocking
+    } catch (e) {
+      HomigoConsole.instance.warn('Reminder', 'Reminder schedule skipped: $e');
     }
   }
 
@@ -537,8 +549,8 @@ class ProfessionalRepository {
       final String? token = await _auth.currentUser?.getIdToken();
       if (token == null || token.isEmpty) return;
       await _api.notifyEvent(idToken: token, event: event, refId: refId);
-    } catch (_) {
-      // EmailJS/WhatsApp server dispatch is best-effort
+    } catch (e) {
+      HomigoConsole.instance.warn('Notify', 'notifyEvent skipped: $e');
     }
   }
 }

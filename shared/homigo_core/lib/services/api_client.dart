@@ -3,16 +3,20 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import 'homigo_console.dart';
+
 class ApiException implements Exception {
   ApiException({
     required this.code,
     required this.message,
     this.status = 400,
+    this.rawBody,
   });
 
   final String code;
   final String message;
   final int status;
+  final String? rawBody;
 
   @override
   String toString() => 'ApiException($code, $status): $message';
@@ -51,6 +55,20 @@ class OtpVerifyResult {
 }
 
 typedef OtpVerifyResponse = OtpVerifyResult;
+
+class SessionRoleResult {
+  const SessionRoleResult({
+    required this.uid,
+    required this.role,
+    required this.isNewUser,
+    required this.status,
+  });
+
+  final String uid;
+  final String role;
+  final bool isNewUser;
+  final String status;
+}
 
 class SignedUploadParams {
   const SignedUploadParams({
@@ -95,6 +113,8 @@ class HomigoApiClient {
   final String _baseUrl;
   final http.Client _client;
 
+  String get baseUrl => _baseUrl;
+
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
   Future<OtpSendResult> sendOtp({
@@ -123,6 +143,36 @@ class HomigoApiClient {
     );
     return OtpVerifyResult(
       customToken: (json['customToken'] as String?) ?? '',
+      uid: (json['uid'] as String?) ?? '',
+      role: (json['role'] as String?) ?? role,
+      isNewUser: json['isNewUser'] == true,
+      status: (json['status'] as String?) ?? 'DRAFT',
+    );
+  }
+
+  /// Syncs a Firebase Auth user signed in via Email/Password or Google Sign-In
+  /// with their app role claim (`patient` or `professional`) & profile stub.
+  Future<SessionRoleResult> syncSessionRole({
+    required String idToken,
+    required String role,
+    String? fullName,
+    String? email,
+    String? phone,
+    String? authProvider,
+  }) async {
+    final Map<String, dynamic> json = await _postJson(
+      '/auth/session-role',
+      <String, dynamic>{
+        'role': role,
+        if (fullName != null && fullName.trim().isNotEmpty)
+          'fullName': fullName.trim(),
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+        if (authProvider != null) 'authProvider': authProvider,
+      },
+      idToken: idToken,
+    );
+    return SessionRoleResult(
       uid: (json['uid'] as String?) ?? '',
       role: (json['role'] as String?) ?? role,
       isNewUser: json['isNewUser'] == true,
@@ -164,6 +214,10 @@ class HomigoApiClient {
     final Uri uri = Uri.parse(
       'https://api.cloudinary.com/v1_1/${params.cloudName}/auto/upload',
     );
+    HomigoConsole.instance.network(
+      'Cloudinary',
+      'Uploading ${params.folder}/${params.publicId} (${params.type})',
+    );
     final http.MultipartRequest req = http.MultipartRequest('POST', uri)
       ..fields['api_key'] = params.apiKey
       ..fields['timestamp'] = params.timestamp.toString()
@@ -177,18 +231,24 @@ class HomigoApiClient {
     final http.StreamedResponse streamed =
         await req.send().timeout(const Duration(seconds: 30));
     final String bodyText = await streamed.stream.bytesToString();
-    final Map<String, dynamic> parsed =
-        jsonDecode(bodyText) as Map<String, dynamic>;
+    final Map<String, dynamic> parsed = _safeDecodeObject(
+      bodyText,
+      statusCode: streamed.statusCode,
+      targetUri: uri,
+    );
 
     if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
       final String msg = ((parsed['error'] as Map<String, dynamic>?)?['message']
               as String?) ??
           'Cloudinary upload failed';
-      throw ApiException(
+      final ApiException ex = ApiException(
         code: 'UPLOAD_FAILED',
         message: msg,
         status: streamed.statusCode,
+        rawBody: bodyText,
       );
+      HomigoConsole.instance.error('Cloudinary', ex);
+      throw ex;
     }
 
     return CloudinaryUploadResult(
@@ -228,32 +288,104 @@ class HomigoApiClient {
     Map<String, dynamic> payload, {
     String? idToken,
   }) async {
-    final http.Response res = await _client
-        .post(
-          _uri(path),
-          headers: <String, String>{
-            'Content-Type': 'application/json',
-            if (idToken != null && idToken.isNotEmpty)
-              'Authorization': 'Bearer $idToken',
-          },
-          body: jsonEncode(payload),
-        )
-        .timeout(const Duration(seconds: 15));
+    final Uri target = _uri(path);
+    HomigoConsole.instance.network('API', 'POST $target');
+    try {
+      final http.Response res = await _client
+          .post(
+            target,
+            headers: <String, String>{
+              'Content-Type': 'application/json',
+              if (idToken != null && idToken.isNotEmpty)
+                'Authorization': 'Bearer $idToken',
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 15));
 
-    final Map<String, dynamic> parsed = res.body.isEmpty
-        ? <String, dynamic>{}
-        : jsonDecode(res.body) as Map<String, dynamic>;
+      final Map<String, dynamic> parsed = res.body.isEmpty
+          ? <String, dynamic>{}
+          : _safeDecodeObject(
+              res.body,
+              statusCode: res.statusCode,
+              targetUri: target,
+            );
 
-    if (res.statusCode < 200 || res.statusCode >= 300 || parsed['ok'] == false) {
-      final Map<String, dynamic>? err =
-          parsed['error'] as Map<String, dynamic>?;
-      throw ApiException(
-        code: (err?['code'] as String?) ?? 'API_ERROR',
-        message: (err?['message'] as String?) ??
-            'Request failed (${res.statusCode})',
-        status: res.statusCode,
+      if (res.statusCode < 200 ||
+          res.statusCode >= 300 ||
+          parsed['ok'] == false) {
+        final Map<String, dynamic>? err =
+            parsed['error'] as Map<String, dynamic>?;
+        final ApiException ex = ApiException(
+          code: (err?['code'] as String?) ?? 'API_ERROR',
+          message: (err?['message'] as String?) ??
+              'Request failed (${res.statusCode})',
+          status: res.statusCode,
+          rawBody: res.body,
+        );
+        HomigoConsole.instance.error(
+          'API',
+          ex,
+          details: 'POST $target -> HTTP ${res.statusCode}',
+        );
+        throw ex;
+      }
+      HomigoConsole.instance.network(
+        'API',
+        'OK ${res.statusCode} POST $path',
       );
+      return parsed;
+    } catch (e, st) {
+      if (e is! ApiException) {
+        HomigoConsole.instance.error(
+          'API',
+          e,
+          stackTrace: st,
+          details: 'POST $target failed',
+        );
+      }
+      rethrow;
     }
-    return parsed;
+  }
+
+  Map<String, dynamic> _safeDecodeObject(
+    String body, {
+    required int statusCode,
+    required Uri targetUri,
+  }) {
+    final String trimmed = body.trimLeft();
+    if (trimmed.startsWith('<')) {
+      final bool looksLikeVercelSso =
+          trimmed.contains('vercel') || statusCode == 401 || statusCode == 403;
+      final ApiException ex = ApiException(
+        code: looksLikeVercelSso ? 'VERCEL_SSO_BLOCKED' : 'HTML_RESPONSE',
+        message: looksLikeVercelSso
+            ? 'Vercel Deployment Protection (SSO) blocked $targetUri (HTTP $statusCode). Disable Vercel Deployment Protection in Vercel Project Settings -> Deployment Protection.'
+            : 'Expected JSON from $targetUri but received HTML (HTTP $statusCode). Check HOMIGO_API_BASE_URL.',
+        status: statusCode,
+        rawBody: trimmed.length > 240 ? trimmed.substring(0, 240) : trimmed,
+      );
+      HomigoConsole.instance.error('API', ex);
+      throw ex;
+    }
+    try {
+      final dynamic decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      throw ApiException(
+        code: 'INVALID_JSON',
+        message: 'Unexpected response payload from $targetUri',
+        status: statusCode,
+      );
+    } on FormatException catch (e) {
+      final ApiException ex = ApiException(
+        code: 'INVALID_JSON',
+        message: 'Malformed JSON from $targetUri (HTTP $statusCode): ${e.message}',
+        status: statusCode,
+      );
+      HomigoConsole.instance.error('API', ex);
+      throw ex;
+    }
   }
 }

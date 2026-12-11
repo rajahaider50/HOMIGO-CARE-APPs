@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { computeUpcomingSlotsForSeed } from '../api/_lib/bootstrap';
+import {
+  computeUpcomingSlotsForSeed,
+  isAllowedAdminEmail,
+  parseAllowedAdminEmails,
+} from '../api/_lib/bootstrap';
 import { signCloudinaryParams } from '../api/_lib/cloudinary';
 import { hashOtpCode, hashOtpSessionId, isDemoPhoneWhitelisted } from '../api/_lib/otp';
 import {
@@ -104,5 +108,23 @@ describe('Admin helpers, seed dates, and i18n completeness', () => {
     for (const key of enKeys) {
       expect(ADMIN_DICTIONARY.ur[key]).toBeTruthy();
     }
+  });
+
+  it('recognizes default and env-configured admin emails case-insensitively', () => {
+    const env = {
+      ADMIN_EMAIL: 'ChiefAdmin@homigocare.pk',
+      ADMIN_EMAILS: 'ops@homigocare.pk, audit@homigocare.pk ',
+    } as unknown as NodeJS.ProcessEnv;
+
+    const list = parseAllowedAdminEmails(env);
+    expect(list).toContain('chiefadmin@homigocare.pk');
+    expect(list).toContain('ops@homigocare.pk');
+    expect(list).toContain('audit@homigocare.pk');
+    expect(list).toContain('admin@gmail.com');
+
+    expect(isAllowedAdminEmail('  ADMIN@GMAIL.COM ', env)).toBe(true);
+    expect(isAllowedAdminEmail('ops@homigocare.pk', env)).toBe(true);
+    expect(isAllowedAdminEmail('patient@gmail.com', env)).toBe(false);
+    expect(isAllowedAdminEmail('', env)).toBe(false);
   });
 });

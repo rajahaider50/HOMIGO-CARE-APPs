@@ -28,6 +28,7 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _ageCtrl = TextEditingController();
+  final TextEditingController _phoneCtrl = TextEditingController();
   final TextEditingController _notesCtrl = TextEditingController();
   final TextEditingController _emNameCtrl = TextEditingController();
   final TextEditingController _emPhoneCtrl = TextEditingController();
@@ -45,6 +46,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   void dispose() {
     _nameCtrl.dispose();
     _ageCtrl.dispose();
+    _phoneCtrl.dispose();
     _notesCtrl.dispose();
     _emNameCtrl.dispose();
     _emPhoneCtrl.dispose();
@@ -56,6 +58,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     _hydrated = true;
     _nameCtrl.text = p.fullName;
     _ageCtrl.text = p.age > 0 ? p.age.toString() : '';
+    _phoneCtrl.text = p.phone.trim().isNotEmpty
+        ? PhoneUtils.formatDisplay03xx(p.phone)
+        : 'Email / Google Account';
     _gender = p.gender;
     _city = HomigoConstants.cities.contains(p.city)
         ? p.city
@@ -107,7 +112,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
               );
       if (!mounted) return;
       setState(() => _avatarUrl = uploaded.secureUrl);
-    } catch (e) {
+    } catch (e, st) {
+      HomigoConsole.instance.error('ProfilePhoto', e, stackTrace: st);
       if (!mounted) return;
       setState(() => _error = ErrorMapper.localize(e, lang));
     } finally {
@@ -172,7 +178,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         );
         Navigator.of(context).pop();
       }
-    } catch (e) {
+    } catch (e, st) {
+      HomigoConsole.instance.error('ProfileSave', e, stackTrace: st);
       if (!mounted) return;
       setState(() => _error = ErrorMapper.localize(e, lang));
     } finally {
@@ -390,9 +397,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                           const SizedBox(height: 14),
                           HomigoTextField(
                             label: HomigoStrings.tr(lang, 'phone_label'),
-                            controller: TextEditingController(
-                              text: PhoneUtils.formatDisplay03xx(patient.phone),
-                            ),
+                            controller: _phoneCtrl,
                             readOnly: true,
                             prefixIcon: LucideIcons.phone,
                             textDirection: TextDirection.ltr,

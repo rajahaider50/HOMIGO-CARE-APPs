@@ -2,7 +2,7 @@
 abstract final class AppConfig {
   static const String apiBaseUrl = String.fromEnvironment(
     'HOMIGO_API_BASE_URL',
-    defaultValue: 'https://homigo-care-admin.vercel.app/api',
+    defaultValue: 'https://homigocare-complete-admin-rajahaider50.vercel.app/api',
   );
 
   static const String cloudinaryCloudName = String.fromEnvironment(
@@ -14,5 +14,10 @@ abstract final class AppConfig {
     'HOMIGO_FIRESTORE_DATABASE_ID',
     defaultValue:
         'ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7',
+  );
+
+  static const String firebaseDatabaseUrl = String.fromEnvironment(
+    'HOMIGO_FIREBASE_DATABASE_URL',
+    defaultValue: '',
   );
 }

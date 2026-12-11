@@ -111,7 +111,7 @@ class ProfileScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              '${PhoneUtils.formatDisplay03xx(patient.phone)} · ${patient.city}',
+                              '${patient.phone.trim().isNotEmpty ? PhoneUtils.formatDisplay03xx(patient.phone) : 'Email / Google'} · ${patient.city}',
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
@@ -239,6 +239,13 @@ class ProfileScreen extends ConsumerWidget {
                               '${HomigoStrings.tr(lang, 'consent_terms_body')}\n\n${HomigoStrings.tr(lang, 'consent_privacy_body')}',
                           lang: lang,
                         ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(LucideIcons.terminal,
+                            color: HomigoColors.primary),
+                        title: Text(HomigoStrings.tr(lang, 'open_console')),
+                        onTap: HomigoConsole.instance.openPanel,
                       ),
                     ],
                   ),

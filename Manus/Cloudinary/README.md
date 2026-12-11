@@ -1,9 +1,17 @@
-# Cloudinary setup
+# Cloudinary Setup Guide for Manus AI
 
-- Cloud name: `dv3auxvfg`
-- Admin API operations use server-only Vercel variables.
-- Patient and Professional apps request signed upload parameters from the Admin API. API secrets are not embedded in either APK.
-- Existing private document delivery uses short-lived signed URLs.
-- The connected Cloudinary account is on the Free plan and currently reports 7 resources and about 5.25 MB storage.
+- **Cloud Name:** `dv3auxvfg`
+- **Plan:** Cloudinary Free (currently reports ~7 assets, ~5.25 MB used)
+- **Architecture:** Mobile apps **never** store Cloudinary API secrets. Patients and Professionals request short-lived signed upload signatures from `POST /api/upload/sign`, upload directly to Cloudinary, and Admins fetch short-lived signed URLs (`expiresInSec = 300`) for private credential documents (`type: "authenticated"`).
 
-Credentials are intentionally excluded from this guide. Rotate the Cloudinary API secret after project completion because it was exposed during setup.
+---
+
+## Checklist for Manus AI
+
+1. If accessing Cloudinary via connector fails or lacks credential scopes, open **Manus's Chrome browser** -> `https://console.cloudinary.com` and select cloud `dv3auxvfg`.
+2. Go to **Settings -> Security / Access Keys** and ensure **Vercel Environment Variables** match:
+   - `CLOUDINARY_CLOUD_NAME=dv3auxvfg`
+   - `CLOUDINARY_API_KEY` (Sensitive)
+   - `CLOUDINARY_API_SECRET` (Sensitive — rotate if any key was exposed in prior logs/chats)
+3. Verify **Admin -> Integrations** (or `GET /api/health`) shows **Cloudinary: Connected**.
+4. Test signed upload flow from the Patient Profile or Professional Document Upload flow (requires Admin API accessible without Vercel SSO blocking).

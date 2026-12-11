@@ -1,8 +1,9 @@
-import { Eye, EyeOff, Lock, Mail, ShieldAlert, X } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Lock, Mail, ShieldAlert, Terminal, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../context/I18nContext';
+import { adminConsole } from '../lib/console';
 import { validateAdminPassword } from '../lib/helpers';
 
 export function LoginPage() {
@@ -18,6 +19,7 @@ export function LoginPage() {
   const [failCount, setFailCount] = useState(0);
   const [lockRemaining, setLockRemaining] = useState(0);
   const [forgotOpen, setForgotOpen] = useState(false);
+  const [copiedError, setCopiedError] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -28,6 +30,8 @@ export function LoginPage() {
   useEffect(() => {
     if (authError === 'NOT_AUTHORISED') {
       setErrorMsg(t('notAuthorised'));
+    } else if (authError) {
+      setErrorMsg(authError);
     }
   }, [authError, t]);
 
@@ -38,6 +42,19 @@ export function LoginPage() {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [lockRemaining]);
+
+  const handleCopyError = async () => {
+    if (!errorMsg) return;
+    try {
+      await navigator.clipboard.writeText(
+        `${errorMsg}\n\n${adminConsole.formatAll()}`,
+      );
+      setCopiedError(true);
+      window.setTimeout(() => setCopiedError(false), 2000);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -56,7 +73,8 @@ export function LoginPage() {
       if (ok) {
         navigate('/admin', { replace: true });
       }
-    } catch {
+    } catch (err) {
+      adminConsole.error('LOGIN', 'Admin sign-in failed', err);
       const nextFails = failCount + 1;
       setFailCount(nextFails);
       if (nextFails >= 5) {
@@ -64,7 +82,12 @@ export function LoginPage() {
         setFailCount(0);
         setErrorMsg(t('lockedOut'));
       } else {
-        setErrorMsg(t('invalidCredentials'));
+        const detail = err instanceof Error ? err.message : '';
+        setErrorMsg(
+          detail && detail.includes('auth/')
+            ? `${t('invalidCredentials')} (${detail})`
+            : t('invalidCredentials'),
+        );
       }
     } finally {
       setSubmitting(false);
@@ -124,8 +147,21 @@ export function LoginPage() {
       {/* Right Form Card */}
       <div className="flex flex-1 items-center justify-center p-6 md:p-12">
         <div className="w-full max-w-md rounded-card border border-line bg-surface p-8 shadow-hc-md">
-          <h1 className="text-2xl font-bold text-ink">{t('loginTitle')}</h1>
-          <p className="mt-1.5 text-sm text-slate">{t('loginSubtitle')}</p>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h1 className="text-2xl font-bold text-ink">{t('loginTitle')}</h1>
+              <p className="mt-1.5 text-sm text-slate">{t('loginSubtitle')}</p>
+            </div>
+            <button
+              type="button"
+              onClick={adminConsole.openPanel}
+              aria-label="Open console"
+              title="Open diagnostic console"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-primary hover:bg-bg"
+            >
+              <Terminal className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          </div>
 
           {!isConfigured ? (
             <div className="mt-5 rounded-card border border-warning/30 bg-warning-tint p-4 text-xs text-warning">
@@ -139,10 +175,34 @@ export function LoginPage() {
           {errorMsg ? (
             <div
               role="alert"
-              className="mt-5 flex items-start gap-2.5 rounded-input border border-error/25 bg-error-tint p-3.5 text-sm text-error"
+              className="mt-5 rounded-input border border-error/25 bg-error-tint p-3.5 text-sm text-error"
             >
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span>{errorMsg}</span>
+              <div className="flex items-start gap-2.5">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <span className="min-w-0 flex-1 break-words select-all">{errorMsg}</span>
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyError()}
+                  className="inline-flex items-center gap-1 rounded-pill border border-error/25 bg-surface px-2.5 py-1 text-xs font-semibold text-error hover:bg-bg"
+                >
+                  {copiedError ? (
+                    <Check className="h-3 w-3" />
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                  <span>{copiedError ? 'Copied' : 'Copy Error'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={adminConsole.openPanel}
+                  className="inline-flex items-center gap-1 rounded-pill border border-error/25 bg-surface px-2.5 py-1 text-xs font-semibold text-ink hover:bg-bg"
+                >
+                  <Terminal className="h-3 w-3 text-primary" />
+                  <span>Open Console</span>
+                </button>
+              </div>
             </div>
           ) : null}
 
@@ -166,7 +226,7 @@ export function LoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@homigocare.pk"
+                  placeholder="admin@gmail.com"
                   className="h-[52px] w-full rounded-input border border-line bg-surface ps-10 pe-4 text-sm text-ink focus:border-2 focus:border-primary focus:outline-none"
                 />
               </div>

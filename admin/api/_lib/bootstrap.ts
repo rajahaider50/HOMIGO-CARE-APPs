@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import {
   CITIES,
@@ -12,6 +13,35 @@ export interface BootstrapOptions {
   reset?: boolean;
   confirm?: string;
   actorUid?: string;
+}
+
+const DEFAULT_ADMIN_EMAILS = ['admin@gmail.com', 'admin@homigocare.pk'] as const;
+
+export function parseAllowedAdminEmails(
+  env: NodeJS.ProcessEnv = process.env,
+): string[] {
+  const candidates = [
+    env.ADMIN_EMAIL || '',
+    ...(env.ADMIN_EMAILS ? env.ADMIN_EMAILS.split(',') : []),
+    ...DEFAULT_ADMIN_EMAILS,
+  ];
+  const unique = new Set<string>();
+  for (const item of candidates) {
+    const normalized = item.trim().toLowerCase();
+    if (normalized) {
+      unique.add(normalized);
+    }
+  }
+  return Array.from(unique);
+}
+
+export function isAllowedAdminEmail(
+  email: string | undefined | null,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  const normalized = (email || '').trim().toLowerCase();
+  if (!normalized) return false;
+  return parseAllowedAdminEmails(env).includes(normalized);
 }
 
 const DEMO_PHOTO_URLS = [
@@ -83,63 +113,50 @@ async function clearDemoCollections(): Promise<number> {
   return deleted;
 }
 
-export async function runBootstrap(
-  opts: BootstrapOptions,
-): Promise<Record<string, unknown>> {
+/**
+ * Idempotently creates core system documents (admin profile, app settings,
+ * integration defaults, cities, specialties, and stats counter) without
+ * overwriting any customized configuration when forceReset is false.
+ */
+export async function ensureSystemInitialized(
+  adminUid: string,
+  adminEmail: string,
+  opts: { forceReset?: boolean } = {},
+): Promise<{ created: string[] }> {
   const db = getAdminDb();
-  const auth = getAdminAuth();
   const rtdb = getAdminRtdb();
+  const created: string[] = [];
+  const forceReset = Boolean(opts.forceReset);
 
-  if (opts.reset) {
-    if (opts.confirm !== 'RESET') {
-      throw new Error('Reset requires confirm: "RESET".');
-    }
-    await clearDemoCollections();
+  const adminRef = db.collection('admins').doc(adminUid);
+  const adminSnap = await adminRef.get();
+  if (!adminSnap.exists || forceReset) {
+    await adminRef.set(
+      {
+        id: adminUid,
+        name: 'HOMIGO Admin',
+        email: adminEmail.trim().toLowerCase(),
+        role: 'ADMIN',
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
+    created.push(`admins/${adminUid}`);
+  } else {
+    await adminRef.set(
+      {
+        email: adminEmail.trim().toLowerCase(),
+        role: 'ADMIN',
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
   }
 
-  // 1. Create or update Admin user
-  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@homigocare.pk').trim();
-  const adminPassword = (process.env.ADMIN_PASSWORD || 'Admin@123').trim();
-  let adminUid = '';
-  try {
-    const existing = await auth.getUserByEmail(adminEmail);
-    adminUid = existing.uid;
-    await auth.updateUser(adminUid, {
-      password: adminPassword,
-      displayName: 'HOMIGO Admin',
-      disabled: false,
-    });
-  } catch {
-    try {
-      const created = await auth.createUser({
-        email: adminEmail,
-        password: adminPassword,
-        displayName: 'HOMIGO Admin',
-      });
-      adminUid = created.uid;
-    } catch {
-      const existing = await auth.getUserByEmail(adminEmail);
-      adminUid = existing.uid;
-    }
-  }
-
-  await auth.setCustomUserClaims(adminUid, { role: 'admin' });
-
-  await db.collection('admins').doc(adminUid).set(
-    {
-      id: adminUid,
-      name: 'HOMIGO Admin',
-      email: adminEmail,
-      role: 'ADMIN',
-      createdAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true },
-  );
-
-  // 2. Write settings/app (preserve existing edits on re-run unless reset)
   const appRef = db.collection('settings').doc('app');
   const appSnap = await appRef.get();
-  if (!appSnap.exists || opts.reset) {
+  if (!appSnap.exists || forceReset) {
     await appRef.set({
       demoMode: true,
       demoPhones: ['0300-1234567', '0301-7654321', '0302-1112223'],
@@ -152,12 +169,12 @@ export async function runBootstrap(
       notifyWhatsapp: false,
       updatedAt: FieldValue.serverTimestamp(),
     });
+    created.push('settings/app');
   }
 
-  // 3. Write settings/integrations (non-secret only)
   const intRef = db.collection('settings').doc('integrations');
   const intSnap = await intRef.get();
-  if (!intSnap.exists || opts.reset) {
+  if (!intSnap.exists || forceReset) {
     await intRef.set({
       cloudinary: {
         cloudName: process.env.CLOUDINARY_CLOUD_NAME?.trim() || '',
@@ -190,28 +207,148 @@ export async function runBootstrap(
       },
       updatedAt: FieldValue.serverTimestamp(),
     });
+    created.push('settings/integrations');
   }
 
-  // 4. Write config/cities and config/specialties (§13.1)
-  await db.collection('config').doc('cities').set({
-    items: CITIES,
-    updatedAt: FieldValue.serverTimestamp(),
-  });
+  const citiesRef = db.collection('config').doc('cities');
+  const citiesSnap = await citiesRef.get();
+  if (!citiesSnap.exists || forceReset) {
+    await citiesRef.set({
+      items: CITIES,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    created.push('config/cities');
+  }
 
-  const specialtyItems = Object.entries(SPECIALTIES_BY_TYPE).flatMap(
-    ([professionType, list]) =>
-      list.map((name) => ({
-        id: name.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
-        en: name,
-        ur: name,
-        icon: 'stethoscope',
-        professionType,
-      })),
-  );
-  await db.collection('config').doc('specialties').set({
-    items: specialtyItems,
-    byType: SPECIALTIES_BY_TYPE,
-    updatedAt: FieldValue.serverTimestamp(),
+  const specRef = db.collection('config').doc('specialties');
+  const specSnap = await specRef.get();
+  if (!specSnap.exists || forceReset) {
+    const specialtyItems = Object.entries(SPECIALTIES_BY_TYPE).flatMap(
+      ([professionType, list]) =>
+        list.map((name) => ({
+          id: name.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+          en: name,
+          ur: name,
+          icon: 'stethoscope',
+          professionType,
+        })),
+    );
+    await specRef.set({
+      items: specialtyItems,
+      byType: SPECIALTIES_BY_TYPE,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    created.push('config/specialties');
+  }
+
+  const statsRef = db.collection('counters').doc('stats');
+  const statsSnap = await statsRef.get();
+  if (!statsSnap.exists || forceReset) {
+    await statsRef.set({
+      totalPatients: 0,
+      approvedProfessionals: 0,
+      pendingProfessionals: 0,
+      totalAppointments: 0,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    created.push('counters/stats');
+  }
+
+  if (rtdb && created.length > 0) {
+    try {
+      await rtdb.ref('presence/admin_system').set({
+        online: true,
+        lastSeen: Date.now(),
+      });
+    } catch {
+      // RTDB is optional if database rules/URL are still being finalized
+    }
+  }
+
+  return { created };
+}
+
+export async function runBootstrap(
+  opts: BootstrapOptions,
+): Promise<Record<string, unknown>> {
+  const db = getAdminDb();
+  const auth = getAdminAuth();
+  const rtdb = getAdminRtdb();
+
+  if (opts.reset) {
+    if (opts.confirm !== 'RESET') {
+      throw new Error('Reset requires confirm: "RESET".');
+    }
+    await clearDemoCollections();
+  }
+
+  // 1. Resolve or provision primary Admin user (never clobber existing password unless explicitly requested)
+  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@gmail.com')
+    .trim()
+    .toLowerCase();
+  const configuredPassword = (process.env.ADMIN_PASSWORD || '').trim();
+  const shouldResetPassword =
+    process.env.BOOTSTRAP_RESET_ADMIN_PASSWORD === 'true' &&
+    configuredPassword.length >= 8;
+
+  let adminUid = '';
+  let resolvedEmail = adminEmail;
+  try {
+    const existing = await auth.getUserByEmail(adminEmail);
+    adminUid = existing.uid;
+    resolvedEmail = existing.email || adminEmail;
+    if (shouldResetPassword) {
+      await auth.updateUser(adminUid, {
+        password: configuredPassword,
+        displayName: existing.displayName || 'HOMIGO Admin',
+        disabled: false,
+      });
+    } else if (existing.disabled) {
+      await auth.updateUser(adminUid, { disabled: false });
+    }
+  } catch {
+    // Fallback check for secondary default admin email when ADMIN_EMAIL is not explicitly set
+    let foundSecondary = false;
+    if (!process.env.ADMIN_EMAIL) {
+      for (const fallbackEmail of DEFAULT_ADMIN_EMAILS) {
+        if (fallbackEmail === adminEmail) continue;
+        try {
+          const existing = await auth.getUserByEmail(fallbackEmail);
+          adminUid = existing.uid;
+          resolvedEmail = existing.email || fallbackEmail;
+          foundSecondary = true;
+          break;
+        } catch {
+          // Continue looking
+        }
+      }
+    }
+
+    if (!foundSecondary) {
+      const emulatorFallbackPassword = process.env.FIREBASE_AUTH_EMULATOR_HOST
+        ? `${crypto.randomBytes(12).toString('hex')}A1!`
+        : '';
+      const createPassword = configuredPassword || emulatorFallbackPassword;
+      if (!createPassword) {
+        throw new Error(
+          `Admin user "${adminEmail}" was not found in Firebase Auth and ADMIN_PASSWORD env var is not set.`,
+        );
+      }
+      const created = await auth.createUser({
+        email: adminEmail,
+        password: createPassword,
+        displayName: 'HOMIGO Admin',
+      });
+      adminUid = created.uid;
+      resolvedEmail = created.email || adminEmail;
+    }
+  }
+
+  await auth.setCustomUserClaims(adminUid, { role: 'admin' });
+
+  // 2. Initialize admins, settings, config, counters
+  await ensureSystemInitialized(adminUid, resolvedEmail, {
+    forceReset: Boolean(opts.reset),
   });
 
   let seededCounts: Record<string, number> | null = null;
@@ -221,15 +358,19 @@ export async function runBootstrap(
   }
 
   if (rtdb) {
-    const presenceRef = rtdb.ref('presence/admin_system');
-    await presenceRef.set({ online: true, lastSeen: Date.now() });
-    await rtdb.ref('liveActivity').push({
-      text: opts.seed
-        ? 'System initialized & demo data seeded'
-        : 'System configuration initialized',
-      type: 'SYSTEM',
-      at: Date.now(),
-    });
+    try {
+      const presenceRef = rtdb.ref('presence/admin_system');
+      await presenceRef.set({ online: true, lastSeen: Date.now() });
+      await rtdb.ref('liveActivity').push({
+        text: opts.seed
+          ? 'System initialized & demo data seeded'
+          : 'System configuration initialized',
+        type: 'SYSTEM',
+        at: Date.now(),
+      });
+    } catch {
+      // Non-fatal if RTDB is not yet provisioned
+    }
   }
 
   await db.collection('auditLogs').add({
@@ -250,7 +391,7 @@ export async function runBootstrap(
   return {
     ok: true,
     adminUid,
-    adminEmail,
+    adminEmail: resolvedEmail,
     seeded: seededCounts,
     photoFallbackNote: DEMO_PHOTO_URLS[0],
   };

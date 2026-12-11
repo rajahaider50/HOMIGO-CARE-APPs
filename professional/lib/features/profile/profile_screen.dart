@@ -339,7 +339,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 Directionality(
                                   textDirection: TextDirection.ltr,
                                   child: Text(
-                                    pro.phone,
+                                    pro.phone.trim().isNotEmpty
+                                        ? pro.phone
+                                        : (pro.email ?? 'Email / Google'),
                                     style: HomigoTypography.tabular.copyWith(
                                       color: HomigoColors.slate,
                                     ),
@@ -658,6 +660,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             title: Text(HomigoStrings.tr(lang, 'help_faq')),
                             trailing: const Icon(LucideIcons.chevronRight, size: 18),
                             onTap: () => _openHelpFaq(lang),
+                          ),
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(
+                              LucideIcons.terminal,
+                              color: HomigoColors.primary,
+                            ),
+                            title: Text(HomigoStrings.tr(lang, 'open_console')),
+                            trailing: const Icon(LucideIcons.chevronRight, size: 18),
+                            onTap: HomigoConsole.instance.openPanel,
                           ),
                           const Divider(height: 1),
                           ListTile(

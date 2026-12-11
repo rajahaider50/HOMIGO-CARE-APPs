@@ -16,6 +16,7 @@ export 'models/professional_model.dart';
 
 export 'services/api_client.dart';
 export 'services/error_mapper.dart';
+export 'services/homigo_console.dart';
 export 'services/native_bridge.dart';
 
 export 'utils/cloudinary_url.dart';
@@ -25,5 +26,6 @@ export 'utils/slot_utils.dart';
 export 'widgets/homigo_button.dart';
 export 'widgets/homigo_card.dart';
 export 'widgets/homigo_chrome.dart';
+export 'widgets/homigo_console_overlay.dart';
 export 'widgets/homigo_input.dart';
 export 'widgets/homigo_states.dart';

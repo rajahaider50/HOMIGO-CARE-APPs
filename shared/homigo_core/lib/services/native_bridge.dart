@@ -1,10 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:url_launcher/url_launcher.dart';
+
+import 'homigo_console.dart';
 
 /// Dart bridge to the Android Kotlin module `HomigoNative` (`pk.homigocare/native`).
 /// Every call is wrapped in try/catch with safe Dart fallbacks so a native failure
@@ -32,7 +33,11 @@ class NativeBridge {
         return result;
       }
     } catch (e) {
-      debugPrint('NativeBridge.compressImage fallback: $e');
+      HomigoConsole.instance.warn(
+        'NativeBridge',
+        'compressImage native fallback triggered',
+        details: e.toString(),
+      );
     }
     return _dartCompressFallback(path, maxBytes: maxBytes, maxSide: maxSide);
   }
@@ -73,7 +78,11 @@ class NativeBridge {
       );
       await outFile.writeAsBytes(encoded, flush: true);
       return outFile.path;
-    } catch (_) {
+    } catch (e) {
+      HomigoConsole.instance.warn(
+        'NativeBridge',
+        'Dart image compression fallback skipped: $e',
+      );
       return path;
     }
   }
@@ -87,12 +96,17 @@ class NativeBridge {
       );
       if (ok == true) return true;
     } catch (e) {
-      debugPrint('NativeBridge.openDialer fallback: $e');
+      HomigoConsole.instance.warn(
+        'NativeBridge',
+        'openDialer channel fallback',
+        details: e.toString(),
+      );
     }
     try {
       final Uri uri = Uri(scheme: 'tel', path: number.trim());
       return await launchUrl(uri);
-    } catch (_) {
+    } catch (e) {
+      HomigoConsole.instance.error('NativeBridge', 'openDialer failed: $e');
       return false;
     }
   }
@@ -106,7 +120,7 @@ class NativeBridge {
       );
       return ok ?? false;
     } catch (e) {
-      debugPrint('NativeBridge.shareText fallback: $e');
+      HomigoConsole.instance.warn('NativeBridge', 'shareText fallback: $e');
       return false;
     }
   }
@@ -132,7 +146,7 @@ class NativeBridge {
       );
       return ok ?? false;
     } catch (e) {
-      debugPrint('NativeBridge.addToCalendar failed: $e');
+      HomigoConsole.instance.warn('NativeBridge', 'addToCalendar failed: $e');
       return false;
     }
   }
@@ -156,7 +170,7 @@ class NativeBridge {
       );
       return ok ?? false;
     } catch (e) {
-      debugPrint('NativeBridge.scheduleReminder fallback (skipped): $e');
+      HomigoConsole.instance.warn('NativeBridge', 'scheduleReminder skipped: $e');
       return false;
     }
   }
@@ -169,7 +183,7 @@ class NativeBridge {
       );
       return ok ?? false;
     } catch (e) {
-      debugPrint('NativeBridge.cancelReminder fallback (skipped): $e');
+      HomigoConsole.instance.warn('NativeBridge', 'cancelReminder skipped: $e');
       return false;
     }
   }
