@@ -33,10 +33,10 @@ Add these under **Settings -> Secrets and variables -> Actions -> Variables**:
 | Variable Name | Value |
 | --- | --- |
 | `HOMIGO_API_BASE_URL` | `https://homigocare-complete-admin-rajahaider50.vercel.app/api` |
-| `HOMIGO_FIRESTORE_DATABASE_ID` | `ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7` |
+| `HOMIGO_FIRESTORE_DATABASE_ID` | `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (Firebase-reported `freeTier: true`) |
 | `HOMIGO_FIREBASE_DATABASE_URL` | Your RTDB URL from [`../Firebase/README.md`](../Firebase/README.md) (recommended once RTDB is created) |
 
-*(Default fallbacks exist inside `AppConfig` and `.github/workflows/build-apk.yml` for the API URL and Firestore Database ID, so `HOMIGO_API_BASE_URL` and `HOMIGO_FIREBASE_DATABASE_URL` keep CI explicit and easy to rotate.)*
+*(Default fallbacks exist inside `AppConfig` and `.github/workflows/build-apk.yml` for the API URL and Firestore Database ID. The repository variable may override the fallback; GitHub variable access currently returns 403, so manually confirm/update `HOMIGO_FIRESTORE_DATABASE_ID` in the repository UI.)*
 
 ---
 

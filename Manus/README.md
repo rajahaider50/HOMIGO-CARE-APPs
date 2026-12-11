@@ -19,7 +19,7 @@ This folder is the **single operational playbook for Manus AI** to finish wiring
 | Component | Value |
 | --- | --- |
 | Firebase Project ID | `gen-lang-client-0790075532` |
-| Named Firestore Database ID | `ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7` |
+| Selected Firestore Database ID | `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (`freeTier: true` reported by Firebase) |
 | Firestore Region | `asia-south1` |
 | Vercel Project | `homigocare-complete-admin` (Root dir: `admin`) |
 | Production API Base URL | `https://homigocare-complete-admin-rajahaider50.vercel.app/api` |
@@ -43,9 +43,11 @@ Follow [`./Vercel/README.md`](./Vercel/README.md):
 Follow [`./Firebase/README.md`](./Firebase/README.md):
 - Enable **Email/Password** and **Google** sign-in providers in Authentication -> Sign-in method.
 - Confirm `admin@gmail.com` is enabled in Authentication -> Users.
-- Deploy `firebase/firestore.rules` and `firebase/firestore.indexes.json` to named Firestore database `ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7` (use Firebase Console UI in Chrome if Firebase CLI returns `403`).
+- Deploy `firebase/firestore.rules` and `firebase/firestore.indexes.json` to selected database `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (use Firebase Console UI in Chrome if Firebase CLI returns `403`); live acceptance is still pending verification.
 - Enable **Realtime Database** (Spark Free Plan) and publish `firebase/database.rules.json`; copy the generated `https://...firebaseio.com` URL into Vercel `FIREBASE_DATABASE_URL` and GitHub Variable `HOMIGO_FIREBASE_DATABASE_URL`.
 - Add debug & release **SHA-1 / SHA-256** fingerprints for `pk.homigocare.patient` and `pk.homigocare.professional`, then re-download both `google-services.json` files.
+
+**Free-plan guardrail:** Keep Firebase billing disabled. Do not add Firebase Storage or Cloud Functions; Cloudinary is the upload provider.
 
 ### Step 3 — Admin First Login & Auto-Initialization
 - Open `https://homigocare-complete-admin-rajahaider50.vercel.app/admin/login` in Chrome.

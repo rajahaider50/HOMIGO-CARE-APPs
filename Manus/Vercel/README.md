@@ -34,7 +34,7 @@ Set these in **Vercel -> Project Settings -> Environment Variables** (Production
 | `FIREBASE_PROJECT_ID` | Server | `gen-lang-client-0790075532` |
 | `FIREBASE_CLIENT_EMAIL` | Server (Sensitive) | Service account `client_email` |
 | `FIREBASE_PRIVATE_KEY` | Server (Sensitive) | Service account PEM private key (keep `\n` newlines) |
-| `FIREBASE_DATABASE_ID` | Server | `ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7` |
+| `FIREBASE_DATABASE_ID` | Server | `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (Firebase-reported `freeTier: true`) |
 | `FIREBASE_DATABASE_URL` | Server | RTDB URL created in [`../Firebase/README.md`](../Firebase/README.md) |
 | `ADMIN_EMAIL` | Server | `admin@gmail.com` |
 | `ADMIN_EMAILS` | Server | `admin@gmail.com,admin@homigocare.pk` |
@@ -55,11 +55,13 @@ Set these in **Vercel -> Project Settings -> Environment Variables** (Production
 | `VITE_FIREBASE_PROJECT_ID` | Public (Client) | `gen-lang-client-0790075532` |
 | `VITE_FIREBASE_DATABASE_URL` | Public (Client) | Same RTDB URL as `FIREBASE_DATABASE_URL` |
 | `VITE_FIREBASE_APP_ID` | Public (Client) | From Firebase Web App config |
-| `VITE_FIREBASE_DATABASE_ID` | Public (Client) | `ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7` |
+| `VITE_FIREBASE_DATABASE_ID` | Public (Client) | `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (Firebase-reported `freeTier: true`) |
 
 ---
 
 ## 3. Redeploy & Verify Auto-Initialization
+
+Firebase billing must remain disabled. This project intentionally uses Spark-compatible Auth/Firestore/RTDB where available, Cloudinary for uploads, and no Firebase Storage or Cloud Functions. The selected Firestore database is configured above, but its live rules/index access must be verified after redeploy.
 
 1. After editing environment variables, trigger **Deployments -> Redeploy** (latest commit on `main`) so `VITE_*` variables bake into the Admin bundle and API routes pick up updated secrets.
 2. Open `https://homigocare-complete-admin-rajahaider50.vercel.app/admin/login` in Chrome and sign in with `admin@gmail.com`.

@@ -77,7 +77,7 @@ jobs:
           FIREBASE_DB_URL: ${{ vars.HOMIGO_FIREBASE_DATABASE_URL }}
         run: |
           API_URL="${API_BASE_URL:-https://homigocare-complete-admin-rajahaider50.vercel.app/api}"
-          DB_ID="${FIRESTORE_DB_ID:-ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7}"
+          DB_ID="${FIRESTORE_DB_ID:-ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e}"
           flutter build apk --release \
             --dart-define=HOMIGO_API_BASE_URL="$API_URL" \
             --dart-define=HOMIGO_FIRESTORE_DATABASE_ID="$DB_ID" \
@@ -160,7 +160,7 @@ jobs:
           FIREBASE_DB_URL: ${{ vars.HOMIGO_FIREBASE_DATABASE_URL }}
         run: |
           API_URL="${API_BASE_URL:-https://homigocare-complete-admin-rajahaider50.vercel.app/api}"
-          DB_ID="${FIRESTORE_DB_ID:-ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7}"
+          DB_ID="${FIRESTORE_DB_ID:-ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e}"
           flutter build apk --release \
             --dart-define=HOMIGO_API_BASE_URL="$API_URL" \
             --dart-define=HOMIGO_FIRESTORE_DATABASE_ID="$DB_ID" \

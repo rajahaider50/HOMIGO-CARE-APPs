@@ -13,7 +13,7 @@ abstract final class AppConfig {
   static const String firestoreDatabaseId = String.fromEnvironment(
     'HOMIGO_FIRESTORE_DATABASE_ID',
     defaultValue:
-        'ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7',
+        'ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e',
   );
 
   static const String firebaseDatabaseUrl = String.fromEnvironment(

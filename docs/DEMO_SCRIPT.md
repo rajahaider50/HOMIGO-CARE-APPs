@@ -10,7 +10,7 @@
 |---|---|---|
 | **Admin Panel URL** | `https://<your-vercel-project>.vercel.app/admin` | Ready for Vercel deploy (`admin/`) |
 | **Vercel Serverless API** | `https://<your-vercel-project>.vercel.app/api` | Configured (`admin/api/[...path].ts`) |
-| **Firebase Project** | `gen-lang-client-0790075532` (Firestore DB: `ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7`) | Provisioned + live `firestore.rules` deployed |
+| **Firebase Project** | `gen-lang-client-0790075532` (selected Firestore DB: `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e`, `freeTier: true`) | Target configured; live rules deployment still pending verification |
 | **Patient APK (`pk.homigocare.patient`)** | `APK/patient/HomigoCare-Patient.apk` (+ `patient/HomigoCare-Patient.apk`) | Build via `.github/workflows/build-apk.yml` or local Flutter CLI |
 | **Professional APK (`pk.homigocare.professional`)** | `APK/professional/HomigoCare-Professional.apk` (+ `professional/HomigoCare-Professional.apk`) | Build via `.github/workflows/build-apk.yml` or local Flutter CLI |
 

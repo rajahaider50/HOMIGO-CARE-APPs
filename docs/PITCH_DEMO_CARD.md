@@ -2,7 +2,7 @@
 
 ## 1. Environment & Connected Firebase Backend
 - **Firebase Project ID:** `gen-lang-client-0790075532` (`project_number`: `189309002462`)
-- **Firestore Database ID:** `ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7` (live security rules deployed via `DeployRules`)
+- **Firestore Database ID:** `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (`freeTier: true` reported by Firebase; live rules acceptance pending verification)
 - **Android Packages Registered:**
   - `pk.homigocare.patient` -> `patient/android/app/google-services.json` (git-ignored)
   - `pk.homigocare.professional` -> `professional/android/app/google-services.json` (git-ignored)

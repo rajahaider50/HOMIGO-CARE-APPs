@@ -2,10 +2,10 @@
 
 - **Firebase Project ID:** `gen-lang-client-0790075532`
 - **Owner Google Account (Chrome Browser):** `aunabbas42201@gmail.com`
-- **Named Firestore Database:** `ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7`
+- **Selected Firestore Database:** `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (`freeTier: true` reported by Firebase)
 - **Firestore Region:** `asia-south1`
 - **Android App Packages:** `pk.homigocare.patient`, `pk.homigocare.professional`
-- **Plan Constraint:** Firebase **Spark Free Plan** (no Cloud Functions, no Firebase Storage).
+- **Plan Constraint:** Firebase **Spark Free Plan only**. Billing/Blaze must remain disabled; no Cloud Functions and no Firebase Storage. Cloudinary handles uploads.
 
 > **Browser Fallback Rule:** Earlier CLI deploys returned `HTTP 403` because project billing is disabled. Do **NOT** enable paid billing. Use **Manus's logged-in Chrome browser** (`aunabbas42201@gmail.com`) at `https://console.firebase.google.com/project/gen-lang-client-0790075532` to complete every step below directly in Firebase Console.
 
@@ -32,7 +32,8 @@
 
 1. Open **Build -> Firestore Database** in Chrome.
 2. In the database selector dropdown at the top, select:
-   `ai-studio-android-homigoca-24b3df66-dda1-4227-8dd0-2416c1259fb7` (do **not** put rules on `(default)` only).
+   `ai-studio-android-74f5c4af-eda5-42a7-98af-fe58baaba26e` (the Firebase-reported free-tier database). Do **not** delete any other database or enable billing.
+   - The repository now targets this ID by default, but live rules/index acceptance still requires verification in Firebase Console.
 3. Open the **Rules** tab:
    - Copy the full contents of `/firebase/firestore.rules` (which is kept identical to `/firestore.rules`).
    - Paste into the Firebase Console Rules editor and click **Publish**.
