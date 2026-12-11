@@ -1,0 +1,27 @@
+name: homigo_core
+description: Shared design tokens, widgets, models, services, NativeBridge, and EN/UR i18n for HOMIGO CARE Patient and Professional apps.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  http: ^1.2.2
+  image: ^4.3.0
+  intl: ^0.20.3
+  lucide_icons_flutter: ^4.0.5
+  url_launcher: ^6.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  generate: true
